@@ -483,6 +483,11 @@ function handlePointerEnd(e) {
     const wasSingle = activeTouches.size === 1 && activeTouches.has(e.pointerId) && !pinchState;
     activeTouches.delete(e.pointerId);
     if (activeTouches.size < 2) pinchState = null;
+    if (activeTouches.size === 1) {
+      const remaining = activeTouches.values().next().value;
+      touchPanStart = { x: remaining.x, y: remaining.y, camX: game.camera.x, camY: game.camera.y };
+      dragMoved = true;
+    }
     if (activeTouches.size === 0) touchPanStart = null;
     if (wasSingle && !dragMoved && e.type === 'pointerup' && game.mode === 'playing') {
       game.pointerScreen.x = e.clientX;
