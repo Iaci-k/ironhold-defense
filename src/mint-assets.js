@@ -21,8 +21,7 @@ function getImage(slug) {
   if (image) return image;
   image = new Image();
   image.decoding = 'async';
-  image.loading = 'lazy';
-  image.src = `${MINT_PNG}${slug}.png?v=2026-12-09`;
+  image.src = `${MINT_PNG}${slug}.png`;
   imageCache.set(slug, image);
   return image;
 }
