@@ -14,6 +14,7 @@ import {
 import { traceGatePath } from './pathfinding.js';
 import { renderRtsUnits } from './rts.js';
 import { applyIsometricCamera } from './isometric.js';
+import { renderKenneyParticles } from './kenney-vfx.js';
 
 // Polyfill roundRect for iPadOS Safari < 16.0 and older WebViews
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
@@ -96,6 +97,7 @@ export function renderGame(ctx, game, width, height) {
 
   // 11.5. PixelFX impact, explosion, frost and electric effects
   game.renderPixelEffects(ctx);
+  renderKenneyParticles(ctx, game);
 
   // 12. Sweeping Airstrike Fighter Jets
   renderAirstrikes(ctx, game);
