@@ -46,13 +46,13 @@ export function renderGame(ctx, game, width, height) {
 
   // 1. Baked textured desert canyon terrain, projected into a tactical diamond.
   ctx.drawImage(game.terrainCanvas, 0, 0);
-  renderMintBattlefieldAssets(ctx, game);
 
   // Subtle tile bevels and tactical lane accents make the angled grid readable.
   renderIsometricGrid(ctx, game);
 
   // 2. Persistent blast craters & scorch decals
   ctx.drawImage(game.decalCanvas, 0, 0);
+  renderMintBattlefieldAssets(ctx, game);
 
   // 3. Breach gate status beacons & animated route preview chevrons
   renderBreachGates(ctx, game);
