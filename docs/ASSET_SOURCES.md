@@ -30,7 +30,7 @@ The upstream project explicitly links to creators' download pages and does not r
 
 - **Kenney Particle Pack 1.1** — `smoke_03.png`, `spark_07.png`, `muzzle_01.png` are loaded from the upstream mirror through jsDelivr at runtime by `src/kenney-vfx.js`. The renderer keeps its existing procedural particles as a fallback if the CDN is unavailable. Source: https://github.com/Calinou/kenney-particle-pack/tree/master/addons/kenney_particle_pack. Licence: CC0-1.0; the original licence text is preserved at `assets/credits/KENNEY_PARTICLE_PACK.txt`. This is a runtime CDN integration, not a vendored local binary copy.
 
-- **Kenney Sci-fi Sounds** — selected OGG samples for bullet, cryo, electric/rail shots and explosions are loaded after the first user gesture by `src/audio.js`. The procedural Web Audio synthesizer remains the fallback, and the selected samples are throttled to avoid audio overload on iPad. Source mirror: https://github.com/GeorgeQLe/assets-sfx-combat/tree/main/assets/kenney/sci-fi-sounds/Audio. Pack licence: CC0-1.0; original creator is Kenney.
+- **Kenney Sci-fi Sounds** — selected OGG samples for bullet, cryo, electric/rail shots and explosions are loaded after the first user gesture by `src/audio.js`. The procedural Web Audio synthesizer remains the fallback, and the selected samples are throttled to avoid audio overload on iPad. Source mirror: https://github.com/GeorgeQLe/assets-sfx-combat/tree/main/assets/kenney/sci-fi-sounds/Audio. Pack licence: CC0-1.0; original creator is Kenney. The notice is preserved at `assets/credits/KENNEY_SCI_FI_SOUNDS.txt`.
 
 ## Import rules
 
