@@ -24,6 +24,7 @@ import {
 } from './pathfinding.js';
 import { createMapData, bakeTerrainCanvas, createDecalCanvas, stampCrater } from './map.js';
 import { sound } from './audio.js';
+import { spawnPixelFx, updatePixelFx } from './pixel-vfx.js';
 
 const BEST_WAVE_KEY = 'ironhold_best_wave_v1';
 
@@ -126,6 +127,7 @@ export class Game {
     this.particles = [];
     this.floatTexts = [];
     this.airstrikes = [];
+    this.pixelEffects = [];
 
     this.selectedBuild = null; // structure id string
     this.selectedAbility = null; // ability id string
@@ -573,6 +575,11 @@ export class Game {
           e.shield = 0;
           e.shieldRegenDelay = 5.0;
           e.stunTimer = Math.max(e.stunTimer, e.isBoss ? 1.8 : 3.5);
+          this._spawnPixelEffect('zapHit', e.x, e.y, {
+            angle: Math.atan2(e.y - wy, e.x - wx),
+            palette: ['#10243f', '#2457a6', '#38bdf8', '#7dd3fc', '#dff7ff', '#ffffff'],
+            seed: e.id + this.wave * 100,
+          });
           this._dealDamage(e, 45 + this.wave * 10, null, 999, 1);
           hit++;
         }
@@ -806,6 +813,7 @@ export class Game {
     this._updateEnemies(dt);
     this._updateProjectiles(dt);
     this._updateVfx(dt);
+    updatePixelFx(this, dt);
   }
 
   _updateCameraControls(dt) {
@@ -851,6 +859,7 @@ export class Game {
         if (!b.exploded && strike.elapsed >= b.delay) {
           b.exploded = true;
           sound.playExplosion('large');
+          this._spawnPixelEffect('groundSlam', b.x, b.y, { seed: Math.floor(this.time * 1000) + this.wave });
           this.camera.shake = Math.max(this.camera.shake, 9);
           stampCrater(this.decalCanvas, b.x, b.y, 44, 0.58);
           this.rings.push({
@@ -992,6 +1001,11 @@ export class Game {
     } else if (s.type === 'cryo') {
       sound.playShot('cryo');
       s.pulse = 1;
+      this._spawnPixelEffect('iceSpikes', s.x, s.y, {
+        angle: s.angle,
+        reach: Math.min(104, effRange * 0.55),
+        seed: s.id + Math.floor(this.time * 30),
+      });
       this.rings.push({
         x: s.x,
         y: s.y,
@@ -1202,6 +1216,12 @@ export class Game {
         enemy.hitFlash = 1;
         this.totalDamage += sDmg;
         if (source) source.totalDamage += sDmg;
+        if (source && Number.isFinite(source.x) && Number.isFinite(source.y)) {
+          this._spawnPixelEffect('bulletImpact', enemy.x, enemy.y, {
+            angle: Math.atan2(enemy.y - source.y, enemy.x - source.x),
+            seed: enemy.id + Math.floor(this.time * 30),
+          });
+        }
         return;
       } else {
         const leftoverRatio = (sDmg - enemy.shield) / sDmg;
@@ -1219,6 +1239,12 @@ export class Game {
     enemy.hitFlash = 1;
     this.totalDamage += finalDmg;
     if (source) source.totalDamage += finalDmg;
+    if (source && Number.isFinite(source.x) && Number.isFinite(source.y)) {
+      this._spawnPixelEffect('bulletImpact', enemy.x, enemy.y, {
+        angle: Math.atan2(enemy.y - source.y, enemy.x - source.x),
+        seed: enemy.id + Math.floor(this.time * 30),
+      });
+    }
 
     if (enemy.hp <= 0) {
       this._killEnemy(enemy, source);
@@ -1234,6 +1260,7 @@ export class Game {
 
     if (e.isBoss) {
       sound.playExplosion('boss');
+      this._spawnPixelEffect('bigExplosion', e.x, e.y, { seed: e.id + this.wave * 100 });
       this.camera.shake = Math.max(this.camera.shake, 16);
       stampCrater(this.decalCanvas, e.x, e.y, 58, 0.72);
       this.rings.push({ x: e.x, y: e.y, r: 16, maxR: 155, color: '#ff6b4a', life: 0.72, maxLife: 0.72, width: 6 });
@@ -1241,6 +1268,7 @@ export class Game {
       this._addFloatText(e.x, e.y - 24, `BOSS DESTROYED +${e.reward}`, '#ffd166', 1.45);
     } else {
       sound.playExplosion(e.radius >= 16 ? 'large' : 'small');
+      this._spawnPixelEffect('smallExplosion', e.x, e.y, { seed: e.id + this.wave * 100 });
       if (e.radius >= 13) {
         stampCrater(this.decalCanvas, e.x, e.y, e.radius * 1.45, 0.36);
       }
@@ -1419,6 +1447,10 @@ export class Game {
     const t = this.mapData.tiles[tileIndex(tx, ty)];
     if (t === TILE.ROCK || t === TILE.BLOCKED) return true;
     return this.structures.has(`${tx},${ty}`);
+  }
+
+  _spawnPixelEffect(id, x, y, options = {}) {
+    spawnPixelFx(this, id, x, y, options);
   }
 
   _updateVfx(dt) {
