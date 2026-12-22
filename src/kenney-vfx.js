@@ -1,6 +1,6 @@
 // Kenney Particle Pack integration for IRONHOLD.
 // Textures are loaded on demand from the upstream CC0 mirror; procedural particles remain as fallback.
-const CDN = 'https://cdn.jsdelivr.net/gh/Calinou/kenney-particle-pack@master/addons/kenney_particle_pack';
+const CDN = 'https://cdn.jsdelivr.net/gh/Calinou/kenney-particle-pack@ab7086639ee73be31abd87feb21bf1402d4e8144/addons/kenney_particle_pack';
 const SPRITES = {
   smoke: 'smoke_03.png',
   spark: 'spark_07.png',
@@ -18,16 +18,12 @@ function sprite(name) {
   return image;
 }
 
-function drawSprite(ctx, image, x, y, size, alpha, rotation = 0, tint = null) {
+function drawSprite(ctx, image, x, y, size, alpha, rotation = 0) {
   if (!image.complete || !image.naturalWidth) return false;
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.translate(x, y);
   ctx.rotate(rotation);
-  if (tint) {
-    const offscreen = null;
-    // Use the original texture without per-frame pixel processing on iPad.
-  }
   ctx.drawImage(image, -size / 2, -size / 2, size, size);
   ctx.restore();
   return true;
