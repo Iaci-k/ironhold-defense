@@ -274,6 +274,8 @@ export class Game {
       this.selectedBuild = typeId;
       this.selectedAbility = null;
       this.selectedStructure = null;
+      this.selectedUnits = [];
+      for (const unit of this.units || []) unit.selected = false;
     }
     this.lastHoverKey = '';
     this.onUiEvent('selection');
@@ -298,6 +300,8 @@ export class Game {
       this.selectedAbility = abilityId;
       this.selectedBuild = null;
       this.selectedStructure = null;
+      this.selectedUnits = [];
+      for (const unit of this.units || []) unit.selected = false;
     }
     this.onUiEvent('selection');
   }
