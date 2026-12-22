@@ -160,7 +160,16 @@
         "WAV"
       ],
       "role": "Weapon, engine and electronic tactical sound effects.",
-      "integrationStatus": "candidate"
+      "integrationStatus": "runtime-integrated-cdn",
+      "runtimeFiles": [
+        "laserSmall_000.ogg",
+        "laserRetro_001.ogg",
+        "laserSmall_002.ogg",
+        "laserLarge_001.ogg",
+        "explosionCrunch_000.ogg",
+        "lowFrequency_explosion_000.ogg"
+      ],
+      "runtimeSource": "https://github.com/GeorgeQLe/assets-sfx-combat/tree/main/assets/kenney/sci-fi-sounds/Audio"
     },
     {
       "id": "kenney-impact-sounds",
