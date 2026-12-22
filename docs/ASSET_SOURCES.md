@@ -26,6 +26,10 @@ The upstream project explicitly links to creators' download pages and does not r
 | [Kenney UI Audio](https://kenney.nl/assets/ui-audio) | UI feedback | OGG/WAV | CC0 |
 | [Kenney Tiny Battle](https://kenney.nl/assets/tiny-battle) | Tactical marker reference only | top-down 16×16 PNG | CC0 |
 
+## Imported assets currently used in-game
+
+- **Kenney Particle Pack 1.1** — `smoke_03.png`, `spark_07.png`, `muzzle_01.png` are loaded from the upstream mirror through jsDelivr at runtime by `src/kenney-vfx.js`. The renderer keeps its existing procedural particles as a fallback if the CDN is unavailable. Source: https://github.com/Calinou/kenney-particle-pack/tree/master/addons/kenney_particle_pack. Licence: CC0-1.0; the original licence text is preserved at `assets/credits/KENNEY_PARTICLE_PACK.txt`. This is a runtime CDN integration, not a vendored local binary copy.
+
 ## Import rules
 
 1. Keep the existing Canvas renderer and touch-first controls. Do not add a new game engine for these assets.
