@@ -1,27 +1,29 @@
+import { TILE_SIZE } from './config.js';
+
 // Mint free 3D model library — CC0 1.0 transparent renders.
 // The PNG cut-outs are rendered from the source GLBs and loaded on demand.
 // Remote images are decorative only: the game continues to render normally if Mint is offline.
 const MINT_PNG = 'https://mint.gg/free-3d-models/png/';
 
 const DEFINITIONS = [
-  { id: 'bunker', slug: 'concrete-bunker', x: 7.55, y: 5.48, size: 150, layer: 1, label: 'Concrete Bunker' },
-  { id: 'base', slug: 'army-base', x: 23.55, y: 5.45, size: 158, layer: 1, label: 'Army Base' },
-  { id: 'checkpoint', slug: 'military-checkpoint', x: 3.55, y: 3.48, size: 132, layer: 1, label: 'Military Checkpoint' },
-  { id: 'sandbags', slug: 'sandbag-wall-barricade', x: 27.55, y: 16.45, size: 128, layer: 1, label: 'Sandbag Wall Barricade' },
-  { id: 'tank', slug: 'low-poly-tank', x: 4.55, y: 16.45, size: 112, layer: 1, label: 'Low Poly Tank' },
-  { id: 'truck', slug: 'low-poly-army-truck', x: 27.55, y: 3.45, size: 112, layer: 1, label: 'Low Poly Army Truck' },
-  { id: 'helicopter', slug: 'attack-helicopter', x: 11.55, y: 4.48, size: 112, layer: 2, label: 'Attack Helicopter' },
-  { id: 'drone', slug: 'military-surveillance-drone', x: 19.55, y: 4.48, size: 92, layer: 2, label: 'Military Surveillance Drone' },
+  { id: 'bunker', slug: 'concrete-bunker', version: '2026-12-09', x: 7.55, y: 5.48, size: 150, layer: 1, label: 'Concrete Bunker' },
+  { id: 'base', slug: 'army-base', version: '2026-12-09', x: 23.55, y: 5.45, size: 158, layer: 1, label: 'Army Base' },
+  { id: 'checkpoint', slug: 'military-checkpoint', version: '2026-12-18', x: 3.55, y: 3.48, size: 132, layer: 1, label: 'Military Checkpoint' },
+  { id: 'sandbags', slug: 'sandbag-wall-barricade', version: '2026-12-18', x: 27.55, y: 16.45, size: 128, layer: 1, label: 'Sandbag Wall Barricade' },
+  { id: 'tank', slug: 'low-poly-tank', version: '2026-12-09', x: 4.55, y: 16.45, size: 112, layer: 1, label: 'Low Poly Tank' },
+  { id: 'truck', slug: 'low-poly-army-truck', version: '2026-12-09', x: 27.55, y: 3.45, size: 112, layer: 1, label: 'Low Poly Army Truck' },
+  { id: 'helicopter', slug: 'attack-helicopter', version: '2026-12-09', x: 11.55, y: 4.48, size: 112, layer: 2, label: 'Attack Helicopter' },
+  { id: 'drone', slug: 'military-surveillance-drone', version: '2026-12-09', x: 19.55, y: 4.48, size: 92, layer: 2, label: 'Military Surveillance Drone' },
 ];
 
 const imageCache = new Map();
 
-function getImage(slug) {
+function getImage(slug, version) {
   let image = imageCache.get(slug);
   if (image) return image;
   image = new Image();
   image.decoding = 'async';
-  image.src = `${MINT_PNG}${slug}.png`;
+  image.src = `${MINT_PNG}${slug}.png?v=${version}`;
   imageCache.set(slug, image);
   return image;
 }
@@ -41,9 +43,9 @@ function drawGroundShadow(ctx, x, y, size, alpha = 0.2) {
  */
 export function renderMintBattlefieldAssets(ctx, game) {
   for (const asset of DEFINITIONS) {
-    const x = asset.x * 48;
-    const y = asset.y * 48;
-    const image = getImage(asset.slug);
+    const x = asset.x * TILE_SIZE;
+    const y = asset.y * TILE_SIZE;
+    const image = getImage(asset.slug, asset.version);
     if (!image.complete || !image.naturalWidth) continue;
 
     const size = asset.size;
