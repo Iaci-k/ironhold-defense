@@ -16,7 +16,7 @@ const EFFECTS = {
   iceSpikes,
   zapHit,
 };
-const MAX_ACTIVE_EFFECTS = 8;
+const MAX_ACTIVE_EFFECTS = 10;
 
 export function spawnPixelFx(game, id, x, y, options = {}) {
   const module = EFFECTS[id];
