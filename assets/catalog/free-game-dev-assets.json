@@ -123,7 +123,13 @@
         "PNG"
       ],
       "role": "Particle textures, sparks, glows and impact sprites for Canvas VFX.",
-      "integrationStatus": "candidate"
+      "integrationStatus": "runtime-integrated-cdn",
+      "runtimeFiles": [
+        "smoke_03.png",
+        "spark_07.png",
+        "muzzle_01.png"
+      ],
+      "runtimeSource": "https://cdn.jsdelivr.net/gh/Calinou/kenney-particle-pack@master/addons/kenney_particle_pack"
     },
     {
       "id": "kenney-smoke-particles",
