@@ -1220,14 +1220,26 @@ export function renderMinimap(ctx, game, mw, mh) {
     ctx.fill();
   }
 
-  // Camera viewport box
-  const vw = (game.viewport.w / game.camera.zoom) * sx;
-  const vh = (game.viewport.h / game.camera.zoom) * sy;
-  const vx = game.camera.x * sx - vw / 2;
-  const vy = game.camera.y * sy - vh / 2;
-  ctx.strokeStyle = 'rgba(241, 236, 225, 0.82)';
-  ctx.lineWidth = 1.4;
-  ctx.strokeRect(vx, vy, vw, vh);
+  // Project the actual isometric camera footprint onto the top-down radar.
+  const viewCorners = [
+    game.screenToWorld(0, 0),
+    game.screenToWorld(game.viewport.w, 0),
+    game.screenToWorld(game.viewport.w, game.viewport.h),
+    game.screenToWorld(0, game.viewport.h),
+  ];
+  ctx.strokeStyle = 'rgba(125, 226, 235, 0.92)';
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  viewCorners.forEach((p, i) => {
+    const px = p.x * sx;
+    const py = p.y * sy;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  });
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
 }
 
 /**
