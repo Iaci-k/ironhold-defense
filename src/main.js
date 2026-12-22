@@ -1,635 +1,145 @@
-import {
-  STRUCTURE_ORDER,
-  STRUCTURES,
-  ABILITY_ORDER,
-  ABILITIES,
-  ECONOMY,
-  WORLD_W,
-  WORLD_H,
-} from './config.js';
-import { Game } from './game.js';
-import { renderGame, renderMinimap, renderStructureIcon } from './renderer.js';
+import * as THREE from 'three';
 import { sound } from './audio.js';
-import { screenDeltaToWorld } from './isometric.js';
 
-const ABILITY_GLYPHS = {
-  airstrike: '✈',
-  emp: '⚡',
-  overcharge: '✚',
-};
+const $ = (id) => document.getElementById(id);
+const host = $('scene-host');
+const pixelCanvas = $('pixel-fx');
+const pixelCtx = pixelCanvas.getContext('2d');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x101a20);
+scene.fog = new THREE.FogExp2(0x101a20, 0.012);
+const camera = new THREE.OrthographicCamera(-24,24,15,-15,.1,180);
+const cameraTarget = new THREE.Vector3(0,0,0);
+camera.position.set(32,34,38); camera.lookAt(cameraTarget);
+const renderer = new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'low-power'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled = false;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.18;
+host.appendChild(renderer.domElement);
 
-const canvas = document.getElementById('game-canvas');
-const ctx = canvas.getContext('2d');
-const miniCanvas = document.getElementById('minimap-canvas');
-const miniCtx = miniCanvas.getContext('2d');
+scene.add(new THREE.HemisphereLight(0xbdd7df,0x40362a,2.05));
+const sun = new THREE.DirectionalLight(0xffd9a4,2.1); sun.position.set(-22,35,18); scene.add(sun);
+const rim = new THREE.DirectionalLight(0x50cce2,1.15); rim.position.set(20,18,-25); scene.add(rim);
 
-// Screens & HUD references
-const titleScreen = document.getElementById('title-screen');
-const titleBestWave = document.getElementById('title-best-wave');
-const hud = document.getElementById('hud');
-const gameoverScreen = document.getElementById('gameover-screen');
-
-const hudWave = document.getElementById('hud-wave');
-const hudWaveStatus = document.getElementById('hud-wave-status');
-const hudModifier = document.getElementById('hud-modifier');
-const hudCoreHp = document.getElementById('hud-core-hp');
-const hudCoreBar = document.getElementById('hud-core-bar');
-const hudScrap = document.getElementById('hud-scrap');
-const hudEnergy = document.getElementById('hud-energy');
-const hudKills = document.getElementById('hud-kills');
-
-const bossWrap = document.getElementById('boss-bar-wrap');
-const bossName = document.getElementById('boss-name');
-const bossHpText = document.getElementById('boss-hp-text');
-const bossHpFill = document.getElementById('boss-hp-fill');
-const bossShieldFill = document.getElementById('boss-shield-fill');
-
-const alertBanner = document.getElementById('alert-banner');
-const alertTitle = document.getElementById('alert-title');
-const alertSub = document.getElementById('alert-sub');
-
-const btnSendWave = document.getElementById('btn-send-wave');
-const btnPause = document.getElementById('btn-pause');
-const btnAutoWave = document.getElementById('btn-auto-wave');
-const btnResetCam = document.getElementById('btn-reset-cam');
-const btnMute = document.getElementById('btn-mute');
-const speedButtons = Array.from(document.querySelectorAll('[data-speed]'));
-
-const inspPanel = document.getElementById('inspector-panel');
-const inspName = document.getElementById('insp-name');
-const inspLevel = document.getElementById('insp-level');
-const inspStats = document.getElementById('insp-stats');
-const inspKills = document.getElementById('insp-kills');
-const inspDmg = document.getElementById('insp-dmg');
-const inspBuff = document.getElementById('insp-buff');
-const inspTargets = document.getElementById('insp-targets');
-const btnUpgrade = document.getElementById('btn-upgrade');
-const btnSell = document.getElementById('btn-sell');
-const modeButtons = Array.from(document.querySelectorAll('.btn-mode'));
-
-const buildDock = document.getElementById('build-dock');
-const abilityDock = document.getElementById('ability-dock');
-const tooltip = document.getElementById('tooltip');
-
-const buildCardEls = new Map();
-const abilityCardEls = new Map();
-let uiReady = false;
-
-const game = new Game((evt) => {
-  if (!uiReady) return;
-  if (evt === 'gameover') showGameOver();
-  if (evt === 'banner') syncBanner();
-  if (evt === 'selection') syncSelectionUi();
-  if (evt === 'state') syncHud();
-});
-
-function buildDocks() {
-  buildDock.innerHTML = '';
-  for (const id of STRUCTURE_ORDER) {
-    const spec = STRUCTURES[id];
-    const btn = document.createElement('button');
-    btn.className = 'build-card';
-    btn.dataset.id = id;
-    btn.innerHTML = `
-      <span class="hotkey-badge">${spec.hotkey}</span>
-      <canvas class="build-icon" width="52" height="52"></canvas>
-      <span class="card-name">${spec.name}</span>
-      <span class="card-cost">${spec.cost}</span>
-    `;
-    renderStructureIcon(btn.querySelector('canvas'), id);
-    btn.addEventListener('click', () => game.selectBuild(id));
-    btn.addEventListener('mouseenter', (e) => showStructureTooltip(e.currentTarget, spec));
-    btn.addEventListener('mouseleave', hideTooltip);
-    buildDock.appendChild(btn);
-    buildCardEls.set(id, btn);
-  }
-
-  abilityDock.innerHTML = '';
-  for (const id of ABILITY_ORDER) {
-    const ab = ABILITIES[id];
-    const btn = document.createElement('button');
-    btn.className = 'ability-card';
-    btn.dataset.id = id;
-    btn.innerHTML = `
-      <span class="hotkey-badge">${ab.hotkey}</span>
-      <span class="ab-glyph" style="color:${ab.color}">${ABILITY_GLYPHS[id]}</span>
-      <span class="card-name">${ab.name}</span>
-      <span class="ab-cost">${ab.cost} EN</span>
-      <div class="cd-overlay hidden"></div>
-    `;
-    btn.addEventListener('click', () => game.selectAbility(id));
-    btn.addEventListener('mouseenter', (e) => showAbilityTooltip(e.currentTarget, ab));
-    btn.addEventListener('mouseleave', hideTooltip);
-    abilityDock.appendChild(btn);
-    abilityCardEls.set(id, btn);
-  }
+const mat=(color,roughness=.82,metalness=.08)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const mats={ground:mat(0x77745e),sand:mat(0xb5a078),dark:mat(0x25343a,.65,.45),steel:mat(0x586b70,.46,.65),steel2:mat(0x34464c,.58,.5),olive:mat(0x687456,.9,.12),enemy:mat(0x9b3e31,.58,.3),enemyDark:mat(0x4c2825,.65,.4),gold:mat(0xd99a38,.4,.55),cyan:new THREE.MeshStandardMaterial({color:0x4edce9,emissive:0x1b9eaf,emissiveIntensity:1.5,roughness:.3}),red:new THREE.MeshStandardMaterial({color:0xff554d,emissive:0xb51e1e,emissiveIntensity:1.3}),green:new THREE.MeshStandardMaterial({color:0x7bdb9b,emissive:0x1c693a,emissiveIntensity:.6})};
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(52,42),mats.ground);ground.rotation.x=-Math.PI/2;ground.position.y=-.18;scene.add(ground);
+const grid=new THREE.GridHelper(52,26,0x9caa8a,0x8d967c);grid.position.y=-.12;grid.material.transparent=true;grid.material.opacity=.16;scene.add(grid);
+const arena=new THREE.Group();scene.add(arena);
+function box(parent,w,h,d,material,x=0,y=0,z=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);parent.add(m);return m}
+function cylinder(parent,r1,r2,h,material,x=0,y=0,z=0,seg=8){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),material);m.position.set(x,y,z);parent.add(m);return m}
+function sphere(parent,r,material,x=0,y=0,z=0,seg=8){const m=new THREE.Mesh(new THREE.SphereGeometry(r,seg,6),material);m.position.set(x,y,z);parent.add(m);return m}
+function makeRock(x,z,s=1){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),mats.sand);m.position.set(x,s*.35,z);m.scale.set(1,.55,.8);arena.add(m)}
+for(let i=0;i<28;i++){const a=(i/28)*Math.PI*2;const x=Math.cos(a)*23.5,z=Math.sin(a)*18.5;makeRock(x,z,.6+Math.random()*1.4)}
+// Main access road and reinforced pads.
+const road=new THREE.Mesh(new THREE.PlaneGeometry(6,42),mat(0x9b8b6b));road.rotation.x=-Math.PI/2;road.position.set(0,-.08,0);scene.add(road);
+const road2=new THREE.Mesh(new THREE.PlaneGeometry(52,5),mat(0x95866a));road2.rotation.x=-Math.PI/2;road2.position.set(0,-.075,0);scene.add(road2);
+const pad=new THREE.Mesh(new THREE.CylinderGeometry(5.6,5.6,.35,12),mats.dark);pad.position.set(0,.02,0);scene.add(pad);
+const core=new THREE.Group();scene.add(core);
+cylinder(core,3.4,3.8,.9,mats.steel2,0,.55,0,8);
+box(core,3.7,2.4,3.7,mats.steel,0,2,0);
+box(core,2.6,.6,2.6,mats.dark,0,3.45,0);
+cylinder(core,.72,1.1,1.25,mats.cyan,0,4.2,0,8);
+for(let i=0;i<4;i++){const a=i*Math.PI/2;box(core,.35,1.6,.35,mats.gold,Math.cos(a)*2.4,1.35,Math.sin(a)*2.4)}
+// Perimeter fortifications, sandbags and checkpoint.
+for(let i=0;i<9;i++){const z=-17+i*4.2;box(arena,2.4,.8,.7,mats.olive,-19,.38,z);box(arena,2.4,.22,.72,mats.sand,-19,.88,z)}
+function makeBunker(x,z){const g=new THREE.Group();arena.add(g);box(g,4,2.1,3.4,mats.steel2,0,1,0);const roof=box(g,4.5,.35,3.8,mats.dark,0,2.15,0);roof.rotation.y=.1;box(g,1.4,.8,1.1,mats.olive,0,2.65,-.3);for(let i=-1;i<=1;i++)box(g,.22,.55,.18,mats.gold,i*.55,1.2,1.73);g.position.set(x,0,z);return g}
+makeBunker(-16,-13);makeBunker(16,13);
+function makeCheckpoint(){const g=new THREE.Group();arena.add(g);for(const x of [-4,4]){box(g,.45,4,.45,mats.steel,x,2,0);sphere(g,.35,mats.red,x,4.2,0)}box(g,8,.5,.6,mats.steel2,0,3.8,0);box(g,3,.25,.8,mats.gold,0,4.2,0);g.position.set(-.5,0,-17);return g}
+makeCheckpoint();
+function makeVehicle(x,z,scale=1){const g=new THREE.Group();arena.add(g);box(g,2.9,.7,4.2,mats.olive,0,.9,0);box(g,2.1,.8,2.3,mats.steel2,0,1.5,-.2);const turret=cylinder(g,.85,.95,.35,mats.dark,0,2,0,8);const barrel=box(g,.22,.24,2.4,mats.steel,0,2.15,-1.35);g.position.set(x,0,z);g.scale.setScalar(scale);return g}
+makeVehicle(-14,14,1.15);makeVehicle(14,-13,.8);
+// Mint CC0 cut-outs, used as authored scene props around the perimeter (the source repo supplied transparent PNG renders).
+const mintProps=[
+ ['concrete-bunker',-18,-7,6],['army-base',18,7,6],['military-checkpoint',-18,8,5],
+ ['sandbag-wall-barricade',18,-8,5],['low-poly-tank',-11,16,4.5],['low-poly-army-truck',11,-16,4.5],
+ ['attack-helicopter',-10,-15,5],['military-surveillance-drone',10,15,3.8]
+];
+const textureLoader=new THREE.TextureLoader();
+for(const [slug,x,z,size] of mintProps){
+ textureLoader.load('https://mint.gg/free-3d-models/png/'+slug+'.png?v=2026-12-18',tex=>{
+  tex.colorSpace=THREE.SRGBColorSpace;const aspect=tex.image.width/tex.image.height;
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(size*aspect,size),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+  mesh.position.set(x,size*.48,z);mesh.userData.billboard=true;scene.add(mesh);
+ },undefined,()=>{});
 }
-
-function showStructureTooltip(el, spec) {
-  const lvl0 = spec.levels[0];
-  let statLine = `HP ${lvl0.hp}`;
-  if (lvl0.dmg) statLine += ` • DMG ${lvl0.dmg} • RATE ${lvl0.fireRate}/s`;
-  if (lvl0.range) statLine += ` • RNG ${lvl0.range}`;
-  if (lvl0.rateBuff) statLine += ` • BUFF +${Math.round(lvl0.rateBuff * 100)}% • +${lvl0.income}/wave`;
-  tooltip.innerHTML = `
-    <strong>${spec.name} (${spec.enName}) — ${spec.cost} Scrap</strong>
-    <div class="tt-role">${spec.role}</div>
-    <div class="tt-stats">${statLine}</div>
-    <div>${spec.tip}</div>
-  `;
-  positionTooltip(el);
+// Tactical objects.
+const structures=[];const enemies=[];const bullets=[];const particles=[];const units=[];
+const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2();
+const groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+let buildType='autocannon',phase='title',wave=0,scrap=280,energy=100,kills=0,coreHp=1000,paused=false,speed=1,selected=null,selectedUnits=[],ability=null,spawnTimer=0,waveTotal=0,waveSpawned=0,toastTimer=0,shake=0,lastTime=performance.now(),elapsed=0,enemyId=1;
+const prices={autocannon:50,mortar:115,tesla:105,wall:15};
+const descriptions={autocannon:'ยิงต่อเนื่อง / ต้านภาคพื้นและอากาศ',mortar:'ยิงระเบิดวงกว้าง',tesla:'ช็อตไฟฟ้าหลายเป้าหมาย',wall:'กำแพงเสริมเกราะ'};
+function makeTurret(type,x,z){
+ const g=new THREE.Group();scene.add(g);cylinder(g,1.15,1.3,.55,mats.dark,0,.28,0,8);cylinder(g,.78,.9,.5,type==='tesla'?mats.cyan:mats.steel,0,.78,0,8);
+ const head=new THREE.Group();g.add(head);box(head,.9,.5,1.15,type==='tesla'?mats.steel2:mats.olive,0,1.2,0);
+ if(type==='tesla'){cylinder(head,.12,.12,2,mats.cyan,0,2.15,0,6);for(let i=0;i<3;i++)sphere(head,.18,mats.cyan,Math.cos(i*2.1)*.65,1.55,Math.sin(i*2.1)*.65)}
+ else {box(head,.18,.18,2.2,mats.steel,0,1.25,-1.25);if(type==='mortar'){cylinder(head,.38,.5,.5,mats.dark,0,1.35,-.2,8)}}
+ g.position.set(x,0,z);g.userData={type,head,cooldown:Math.random()*.4,hp:100,range:type==='mortar'?13:type==='tesla'?10:11};return g;
 }
-
-function showAbilityTooltip(el, ab) {
-  tooltip.innerHTML = `
-    <strong>${ab.name} (${ab.enName}) — ${ab.cost} EN</strong>
-    <div class="tt-stats">คูลดาวน์ ${ab.cooldown}s ${ab.needsTarget ? '• คลิกบนแผนที่เพื่อใช้' : '• กดใช้ทันที'}</div>
-    <div>${ab.desc}</div>
-  `;
-  positionTooltip(el);
+function makeWall(x,z){const g=new THREE.Group();scene.add(g);box(g,2.4,1.25,1.15,mats.steel2,0,.62,0);box(g,2.3,.16,1.2,mats.gold,0,1.3,0);g.position.set(x,0,z);g.userData={type:'wall',hp:300};return g}
+function makeSoldier(x,z){const g=new THREE.Group();scene.add(g);cylinder(g,.25,.3,.35,mats.dark,0,.2,0,7);sphere(g,.27,mats.olive,0,.8,0);box(g,.55,.65,.35,mats.olive,0,.65,0);box(g,.12,.12,.95,mats.steel,0,.76,-.55);for(const sx of [-.16,.16])box(g,.13,.42,.14,mats.dark,sx,.23,0);g.position.set(x,0,z);g.userData={hp:100,target:new THREE.Vector3(x,0,z),cooldown:Math.random(),selected:false};return g}
+for(let i=0;i<3;i++)units.push(makeSoldier(-3+i*1.5,4));
+function makeEnemy(kind='infantry'){
+ const g=new THREE.Group();scene.add(g);
+ if(kind==='tank'||kind==='heavy'){box(g,1.9,.7,2.6,mats.enemy,0,.65,0);box(g,1.25,.6,1.5,mats.enemyDark,0,1.15,-.1);box(g,.18,.18,1.8,mats.steel,0,1.2,-1.2);for(const side of [-1,1])box(g,.25,.48,2.9,mats.dark,side*.95,.45,0)}
+ else {sphere(g,.28,mats.enemy,0,.75,0);box(g,.55,.65,.4,mats.enemyDark,0,.52,0);box(g,.13,.13,.95,mats.steel,0,.65,-.5);for(const side of [-1,1])box(g,.13,.42,.15,mats.dark,side*.16,.2,0)}
+ const start=new THREE.Vector3(22,0,(Math.random()-.5)*5);g.position.copy(start);g.userData={kind,hp:kind==='heavy'?320:kind==='tank'?150:55,maxHp:kind==='heavy'?320:kind==='tank'?150:55,speed:kind==='heavy'?1.35:kind==='tank'?2.05:2.8,attack:kind==='heavy'?95:kind==='tank'?40:22,id:enemyId++,hit:0};enemies.push(g);return g;
 }
-
-function positionTooltip(anchor) {
-  const r = anchor.getBoundingClientRect();
-  tooltip.classList.remove('hidden');
-  const tw = tooltip.offsetWidth || 240;
-  const left = Math.max(12, Math.min(window.innerWidth - tw - 12, r.left + r.width / 2 - tw / 2));
-  tooltip.style.left = `${left}px`;
-  tooltip.style.bottom = `${window.innerHeight - r.top + 10}px`;
+function spawnParticle(position,color=0xffa64a,count=12,texture='spark_07.png'){
+ for(let i=0;i<count;i++){const sprite=new THREE.Sprite(new THREE.SpriteMaterial({color,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));sprite.position.copy(position);sprite.position.y+=.4;const s=.18+Math.random()*.28;sprite.scale.set(s,s,1);scene.add(sprite);particles.push({sprite,v:new THREE.Vector3((Math.random()-.5)*5,Math.random()*4,(Math.random()-.5)*5),life:.35+Math.random()*.45,max:.8})}
 }
-
-function hideTooltip() {
-  tooltip.classList.add('hidden');
+const kenneyTex={};
+for(const [key,file] of Object.entries({smoke:'smoke_03.png',spark:'spark_07.png',muzzle:'muzzle_01.png'})){textureLoader.load('https://cdn.jsdelivr.net/gh/Calinou/kenney-particle-pack@ab7086639ee73be31abd87feb21bf1402d4e8144/addons/kenney_particle_pack/'+file,t=>{kenneyTex[key]=t;},undefined,()=>{});}
+let pixelFx=null,pixelFxGame={pixelEffects:[]};
+import('./pixel-vfx.js').then(m=>{pixelFx=m}).catch(()=>{});
+function pixelBurst(worldPos,type='smallExplosion'){
+ if(!pixelFx)return;const p=worldPos.clone().project(camera);const sx=(p.x*.5+.5)*innerWidth,sy=(-p.y*.5+.5)*innerHeight;
+ try{pixelFx.spawnPixelFx(pixelFxGame,type,sx,sy)}catch{}
 }
-
-function resize() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  canvas.width = Math.floor(w * dpr);
-  canvas.height = Math.floor(h * dpr);
-  canvas.style.width = `${w}px`;
-  canvas.style.height = `${h}px`;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  game.setViewport(w, h);
+function flashAt(pos,color=0xff9944){spawnParticle(pos,color,9,'smoke_03.png');spawnParticle(pos,color,18,'spark_07.png');pixelBurst(pos,'smallExplosion');shake=Math.min(1,shake+.18)}
+function showToast(message){const el=$('toast');el.textContent=message;el.classList.add('show');toastTimer=1.6}
+function updateHud(){
+ $('wave').textContent=String(wave).padStart(2,'0');$('hp').textContent=Math.max(0,Math.round(coreHp));$('hp-fill').style.width=Math.max(0,coreHp/10)+'%';$('scrap').textContent=Math.floor(scrap);$('kills').textContent=kills;$('energy').textContent=Math.floor(energy);$('energy-fill').style.width=energy+'%';$('enemy-count').textContent='HOSTILES '+String(enemies.length).padStart(2,'0');$('phase').textContent=phase==='build'?'DEPLOY PHASE':phase==='wave'?'ENGAGEMENT':'STANDBY';$('wave-fill').style.width=waveTotal?Math.min(100,waveSpawned/waveTotal*100)+'%':'0%';
 }
-
-function syncBanner() {
-  if (game.bannerTimer > 0 && game.mode === 'playing') {
-    alertBanner.classList.remove('hidden');
-    alertTitle.textContent = game.bannerText;
-    alertTitle.style.color = game.bannerColor;
-    alertSub.textContent = game.bannerSub;
-  } else {
-    alertBanner.classList.add('hidden');
-  }
-}
-
-function syncSelectionUi() {
-  for (const [id, el] of buildCardEls) {
-    el.classList.toggle('selected', game.selectedBuild === id);
-    el.classList.toggle('cant-afford', game.scrap < STRUCTURES[id].cost);
-  }
-  for (const [id, el] of abilityCardEls) {
-    el.classList.toggle('selected', game.selectedAbility === id);
-  }
-
-  const s = game.selectedStructure;
-  if (!s || game.mode !== 'playing') {
-    inspPanel.classList.add('hidden');
-    return;
-  }
-  const spec = STRUCTURES[s.type];
-  const lvl = spec.levels[s.level];
-  inspPanel.classList.remove('hidden');
-  inspName.textContent = spec.name;
-  inspLevel.textContent = `LV.${s.level + 1}`;
-  inspKills.textContent = `กำจัด: ${s.kills}`;
-  inspDmg.textContent = `ดาเมจ: ${Math.round(s.totalDamage)}`;
-
-  if (s.type === 'wall') {
-    inspStats.textContent = `HP ${Math.round(s.hp)}/${lvl.hp} • เบี่ยงเส้นทางศัตรู`;
-  } else if (s.type === 'relay') {
-    inspStats.textContent = `เร่งยิง +${Math.round(lvl.rateBuff * 100)}% • +${lvl.income} Scrap/Wave`;
-  } else {
-    const effRate = (lvl.fireRate * s.rateMult).toFixed(2);
-    const effRng = Math.round(lvl.range * s.rangeMult);
-    inspStats.textContent = `DMG ${lvl.dmg} • ${effRate}/s • RNG ${effRng}`;
-  }
-
-  if (s.rateMult > 1.01) {
-    inspBuff.classList.remove('hidden');
-    inspBuff.textContent = `OVERDRIVE +${Math.round((s.rateMult - 1) * 100)}%`;
-  } else {
-    inspBuff.classList.add('hidden');
-  }
-
-  if (spec.canAttack) {
-    inspTargets.classList.remove('hidden');
-    for (const mb of modeButtons) {
-      mb.classList.toggle('active', mb.dataset.mode === s.targetMode);
-    }
-  } else {
-    inspTargets.classList.add('hidden');
-  }
-
-  if (s.level < spec.levels.length - 1) {
-    btnUpgrade.disabled = game.scrap < lvl.upgradeCost;
-    btnUpgrade.textContent = `อัปเกรด ${lvl.upgradeCost} (U)`;
-  } else {
-    btnUpgrade.disabled = true;
-    btnUpgrade.textContent = 'เลเวลสูงสุด';
-  }
-  const refund = Math.round(s.invested * ECONOMY.sellRefundRatio);
-  btnSell.textContent = `ขาย +${refund} (X)`;
-}
-
-function syncHud() {
-  hudWave.textContent = String(game.wave);
-  hudScrap.textContent = String(Math.floor(game.scrap));
-  hudEnergy.textContent = String(Math.floor(game.energy));
-  hudKills.textContent = String(game.kills);
-  const unitCount = document.getElementById('hud-unit-count');
-  if (unitCount) unitCount.textContent = String(game.units.filter((unit) => unit.hp > 0).length);
-
-  const hp = Math.round(game.coreHp);
-  hudCoreHp.textContent = `${hp} / ${game.coreMaxHp}`;
-  const hpPct = Math.max(0, Math.min(100, (game.coreHp / game.coreMaxHp) * 100));
-  hudCoreBar.style.width = `${hpPct}%`;
-  hudCoreBar.style.background =
-    hpPct > 50
-      ? 'linear-gradient(90deg, #0ea5e9, #38bdf8)'
-      : hpPct > 28
-      ? 'linear-gradient(90deg, #d97706, #facc15)'
-      : 'linear-gradient(90deg, #b91c1c, #ef4444)';
-
-  if (game.waveActive) {
-    const rem = game.getEnemiesRemaining();
-    hudWaveStatus.textContent = `ศัตรูเหลือ ${rem} ตัว`;
-    hudModifier.textContent = game.currentWaveData.modifier.label;
-    hudModifier.style.color = game.currentWaveData.modifier.color;
-    btnSendWave.disabled = true;
-    btnSendWave.textContent = 'กำลังต่อสู้...';
-  } else {
-    const nextW = game.wave + 1;
-    const sec = Math.max(0, Math.ceil(game.prepTimer));
-    hudWaveStatus.textContent = game.autoWave ? `เวฟ ${nextW} ใน ${sec} วิ` : `รอสั่งปล่อยเวฟ ${nextW}`;
-    hudModifier.textContent = game.nextWaveData.modifier.label;
-    hudModifier.style.color = game.nextWaveData.modifier.color;
-    btnSendWave.disabled = false;
-    if (game.wave >= 1) {
-      const bonus = Math.round(ECONOMY.earlySendBonusBase + Math.max(0, game.prepTimer) * ECONOMY.earlySendBonusPerSec);
-      btnSendWave.textContent = `ส่งเวฟ ${nextW} (+${bonus})`;
-    } else {
-      btnSendWave.textContent = 'เริ่ม WAVE 1';
-    }
-  }
-
-  btnPause.classList.toggle('active', game.paused);
-  btnAutoWave.classList.toggle('active', game.autoWave);
-  btnMute.textContent = sound.muted ? '🔇' : '🔊';
-  for (const sb of speedButtons) {
-    sb.classList.toggle('active', !game.paused && Number(sb.dataset.speed) === game.speed);
-  }
-
-  // Boss bar
-  const boss = game.getActiveBoss();
-  if (boss && game.mode === 'playing') {
-    bossWrap.classList.remove('hidden');
-    bossName.textContent = `${boss.name} (WAVE ${game.wave})`;
-    bossHpText.textContent = `${Math.max(0, Math.round(boss.hp))} / ${boss.maxHp}`;
-    bossHpFill.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
-    bossShieldFill.style.width = boss.maxShield > 0 ? `${Math.max(0, (boss.shield / boss.maxShield) * 100)}%` : '0%';
-  } else {
-    bossWrap.classList.add('hidden');
-  }
-
-  // Update build affordability & ability cooldown overlays
-  for (const [id, el] of buildCardEls) {
-    el.classList.toggle('cant-afford', game.scrap < STRUCTURES[id].cost);
-  }
-  for (const [id, el] of abilityCardEls) {
-    const ab = ABILITIES[id];
-    const cd = game.abilityCooldowns[id];
-    const cdEl = el.querySelector('.cd-overlay');
-    const unavailable = cd > 0 || game.energy < ab.cost;
-    el.classList.toggle('disabled', unavailable);
-    if (cd > 0) {
-      cdEl.classList.remove('hidden');
-      cdEl.textContent = `${Math.ceil(cd)}s`;
-    } else {
-      cdEl.classList.add('hidden');
-    }
-  }
-
-  if (game.selectedStructure) {
-    // Keep live kills/damage/upgrade affordance updated
-    const s = game.selectedStructure;
-    const spec = STRUCTURES[s.type];
-    const lvl = spec.levels[s.level];
-    inspKills.textContent = `กำจัด: ${s.kills}`;
-    inspDmg.textContent = `ดาเมจ: ${Math.round(s.totalDamage)}`;
-    if (s.level < spec.levels.length - 1) {
-      btnUpgrade.disabled = game.scrap < lvl.upgradeCost;
-    }
-  }
-
-  syncBanner();
-}
-
-function showGameOver() {
-  hud.classList.add('hidden');
-  gameoverScreen.classList.remove('hidden');
-  document.getElementById('go-wave').textContent = String(game.wave);
-  document.getElementById('go-best').textContent = String(game.bestWave);
-  document.getElementById('go-kills').textContent = String(game.kills);
-  document.getElementById('go-dmg').textContent = Math.round(game.totalDamage).toLocaleString();
-}
-
-function startRun() {
-  titleScreen.classList.add('hidden');
-  gameoverScreen.classList.add('hidden');
-  hud.classList.remove('hidden');
-  game.startGame();
-  syncSelectionUi();
-  syncHud();
-}
-
-// ---------------- Event Bindings ----------------
-document.getElementById('btn-deploy').addEventListener('click', startRun);
-document.getElementById('btn-redeploy').addEventListener('click', startRun);
-btnSendWave.addEventListener('click', () => game.sendWaveEarly());
-btnPause.addEventListener('click', () => game.togglePause());
-btnAutoWave.addEventListener('click', () => game.toggleAutoWave());
-btnResetCam.addEventListener('click', () => game.fitCameraToViewport());
-document.getElementById('btn-select-all-units').addEventListener('click', () => game.selectAllSquads());
-document.getElementById('btn-train-squad').addEventListener('click', () => {
-  game.recruitSquad();
-  syncHud();
-});
-btnMute.addEventListener('click', () => {
-  sound.toggleMute();
-  syncHud();
-});
-for (const sb of speedButtons) {
-  sb.addEventListener('click', () => game.setSpeed(Number(sb.dataset.speed)));
-}
-
-document.getElementById('btn-insp-close').addEventListener('click', () => game.cancelSelection());
-btnUpgrade.addEventListener('click', () => game.upgradeSelected());
-btnSell.addEventListener('click', () => game.sellSelected());
-for (const mb of modeButtons) {
-  mb.addEventListener('click', () => game.cycleTargetMode(mb.dataset.mode));
-}
-
-// Canvas mouse / iPad touch pan / pinch-zoom controls
-let dragMoved = false;
-const activeTouches = new Map();
-let pinchState = null;
-let touchPanStart = null;
-
-canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-
-canvas.addEventListener('pointerdown', (e) => {
-  if (e.pointerType === 'touch') {
-    activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (activeTouches.size === 1) {
-      touchPanStart = { x: e.clientX, y: e.clientY, camX: game.camera.x, camY: game.camera.y };
-    }
-    if (activeTouches.size === 2) {
-      const pts = Array.from(activeTouches.values());
-      const cx = (pts[0].x + pts[1].x) / 2;
-      const cy = (pts[0].y + pts[1].y) / 2;
-      pinchState = {
-        dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1,
-        zoom: game.camera.zoom,
-        cx,
-        cy,
-        camX: game.camera.x,
-        camY: game.camera.y,
-        anchorWorld: game.screenToWorld(cx, cy),
-      };
-      return;
-    }
-    if (activeTouches.size === 1) {
-      dragMoved = false;
-      game.pointerScreen.x = e.clientX;
-      game.pointerScreen.y = e.clientY;
-    }
-    return;
-  }
-
-  dragMoved = false;
-  if (e.button === 1 || e.button === 2) {
-    game.isPanning = true;
-    game.panStart = {
-      x: e.clientX,
-      y: e.clientY,
-      camX: game.camera.x,
-      camY: game.camera.y,
-    };
-    return;
-  }
-  if (e.button === 0) {
-    game.pointerScreen.x = e.clientX;
-    game.pointerScreen.y = e.clientY;
-    game.handleCanvasClick(e.clientX, e.clientY, 0);
-  }
-});
-
-window.addEventListener('pointermove', (e) => {
-  if (e.pointerType === 'touch' && activeTouches.has(e.pointerId)) {
-    activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (activeTouches.size === 2 && pinchState) {
-      const pts = Array.from(activeTouches.values());
-      const cx = (pts[0].x + pts[1].x) / 2;
-      const cy = (pts[0].y + pts[1].y) / 2;
-      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
-      const nextZoom = Math.max(
-        game.camera.minZoom,
-        Math.min(game.camera.maxZoom, pinchState.zoom * (dist / pinchState.dist))
-      );
-      game.camera.zoom = nextZoom;
-      const offset = screenDeltaToWorld(cx - game.viewport.w / 2, cy - game.viewport.h / 2, nextZoom);
-      game.camera.x = pinchState.anchorWorld.x - offset.x;
-      game.camera.y = pinchState.anchorWorld.y - offset.y;
-      game.clampCamera();
-      dragMoved = true;
-      return;
-    }
-    if (activeTouches.size === 1 && touchPanStart) {
-      const dx = e.clientX - touchPanStart.x;
-      const dy = e.clientY - touchPanStart.y;
-      if (Math.hypot(dx, dy) > 8) dragMoved = true;
-      if (dragMoved) {
-        const shift = screenDeltaToWorld(dx, dy, game.camera.zoom);
-        game.camera.x = touchPanStart.camX - shift.x;
-        game.camera.y = touchPanStart.camY - shift.y;
-        game.clampCamera();
-      }
-    }
-  }
-
-  game.pointerScreen.x = e.clientX;
-  game.pointerScreen.y = e.clientY;
-  if (game.isPanning) {
-    const dx = e.clientX - game.panStart.x;
-    const dy = e.clientY - game.panStart.y;
-    if (Math.hypot(dx, dy) > 5) dragMoved = true;
-    const shift = screenDeltaToWorld(dx, dy, game.camera.zoom);
-    game.camera.x = game.panStart.camX - shift.x;
-    game.camera.y = game.panStart.camY - shift.y;
-    game.clampCamera();
-  }
-});
-
-function handlePointerEnd(e) {
-  if (e.pointerType === 'touch') {
-    const wasSingle = activeTouches.size === 1 && activeTouches.has(e.pointerId) && !pinchState;
-    activeTouches.delete(e.pointerId);
-    if (activeTouches.size < 2) pinchState = null;
-    if (activeTouches.size === 1) {
-      const remaining = activeTouches.values().next().value;
-      touchPanStart = { x: remaining.x, y: remaining.y, camX: game.camera.x, camY: game.camera.y };
-      dragMoved = true;
-    }
-    if (activeTouches.size === 0) touchPanStart = null;
-    if (wasSingle && !dragMoved && e.type === 'pointerup' && game.mode === 'playing') {
-      game.pointerScreen.x = e.clientX;
-      game.pointerScreen.y = e.clientY;
-      game.handleCanvasClick(e.clientX, e.clientY, 0);
-    }
-    if (activeTouches.size === 0) dragMoved = false;
-    return;
-  }
-
-  if (e.button === 2 && !dragMoved && e.type === 'pointerup' && game.mode === 'playing') {
-    game.cancelSelection();
-  }
-  if (e.button === 1 || e.button === 2) {
-    game.isPanning = false;
-  }
-}
-
-window.addEventListener('pointerup', handlePointerEnd);
-window.addEventListener('pointercancel', handlePointerEnd);
-
-canvas.addEventListener(
-  'wheel',
-  (e) => {
-    e.preventDefault();
-    const before = game.screenToWorld(e.clientX, e.clientY);
-    const zoomFactor = e.deltaY < 0 ? 1.12 : 0.89;
-    game.camera.zoom = Math.max(
-      game.camera.minZoom,
-      Math.min(game.camera.maxZoom, game.camera.zoom * zoomFactor)
-    );
-    const after = game.screenToWorld(e.clientX, e.clientY);
-    game.camera.x += before.x - after.x;
-    game.camera.y += before.y - after.y;
-    game.clampCamera();
-  },
-  { passive: false }
-);
-
-// Interactive minimap pan
-let miniDragging = false;
-function moveCamFromMinimap(e) {
-  const r = miniCanvas.getBoundingClientRect();
-  const rx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-  const ry = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
-  game.camera.x = rx * WORLD_W;
-  game.camera.y = ry * WORLD_H;
-  game.clampCamera();
-}
-miniCanvas.addEventListener('pointerdown', (e) => {
-  miniDragging = true;
-  moveCamFromMinimap(e);
-});
-window.addEventListener('pointermove', (e) => {
-  if (miniDragging) moveCamFromMinimap(e);
-});
-window.addEventListener('pointerup', () => {
-  miniDragging = false;
-});
-window.addEventListener('pointercancel', () => {
-  miniDragging = false;
-});
-
-// Keyboard shortcuts
-window.addEventListener('keydown', (e) => {
-  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
-    e.preventDefault();
-  }
-  game.keys.add(e.code);
-
-  if (game.mode !== 'playing') {
-    if (e.code === 'Enter') startRun();
-    return;
-  }
-
-  if (e.key >= '1' && e.key <= '7') {
-    const idx = Number(e.key) - 1;
-    if (STRUCTURE_ORDER[idx]) game.selectBuild(STRUCTURE_ORDER[idx]);
-  } else if (e.code === 'KeyQ') {
-    game.selectAbility('airstrike');
-  } else if (e.code === 'KeyE') {
-    game.selectAbility('emp');
-  } else if (e.code === 'KeyR') {
-    game.selectAbility('overcharge');
-  } else if (e.code === 'KeyP') {
-    game.togglePause();
-  } else if (e.code === 'KeyF') {
-    game.sendWaveEarly();
-  } else if (e.code === 'KeyU') {
-    game.upgradeSelected();
-  } else if (e.code === 'KeyX' || e.code === 'Delete' || e.code === 'Backspace') {
-    if (game.selectedStructure) game.sellSelected();
-  } else if (e.code === 'KeyM') {
-    sound.toggleMute();
-    syncHud();
-  } else if (e.code === 'Space') {
-    game.fitCameraToViewport();
-  } else if (e.code === 'Escape') {
-    game.cancelSelection();
-  }
-});
-
-window.addEventListener('keyup', (e) => {
-  game.keys.delete(e.code);
-});
-
-window.addEventListener('resize', resize);
-
-// Bootstrap & main animation loop
-buildDocks();
-resize();
-uiReady = true;
-syncHud();
-if (game.bestWave > 0) {
-  titleBestWave.textContent = `สถิติสูงสุด: Wave ${game.bestWave}`;
-}
-
-let lastTime = performance.now();
-let uiAccum = 0;
-
-function frame(now) {
-  const dt = (now - lastTime) / 1000;
-  lastTime = now;
-
-  game.update(dt);
-  renderGame(ctx, game, game.viewport.w, game.viewport.h);
-
-  if (game.mode === 'playing') {
-    renderMinimap(miniCtx, game, miniCanvas.width, miniCanvas.height);
-    uiAccum += dt;
-    if (uiAccum >= 0.1) {
-      uiAccum = 0;
-      syncHud();
-    }
-  }
-
-  requestAnimationFrame(frame);
-}
-
-requestAnimationFrame(frame);
+function beginWave(){if(phase==='wave')return;wave++;phase='wave';waveTotal=7+wave*3;waveSpawned=0;spawnTimer=.3;$('mission-status').textContent='ตรวจพบกองกำลังศัตรู — เตรียมรับการปะทะ';showToast('WAVE '+wave+' — HOSTILES INBOUND');updateHud()}
+function endWave(){phase='build';prepTimer=9;scrap+=55+wave*8;energy=Math.min(100,energy+18);coreHp=Math.min(1000,coreHp+30);$('mission-status').textContent='พื้นที่ปลอดภัยชั่วคราว • มีเวลา 9 วินาทีในการเสริมแนวป้องกัน';showToast('เคลียร์เวฟแล้ว + SCRAP');updateHud()}
+function spawnWaveEnemy(){const kind=wave%5===0&&waveSpawned===waveTotal-1?'heavy':(wave%3===0&&Math.random()>.55?'tank':'infantry');makeEnemy(kind);waveSpawned++}
+function makeProjectile(from,to,kind='bullet',target=null){const color=kind==='tesla'?0x65e8ff:kind==='mortar'?0xffa347:0xffe0a0;const mesh=new THREE.Mesh(new THREE.SphereGeometry(kind==='mortar'?.22:.095,7,5),new THREE.MeshBasicMaterial({color}));mesh.position.copy(from);scene.add(mesh);bullets.push({mesh,from:from.clone(),to:to.clone(),target,kind,life:.35,speed:kind==='mortar'?22:55})}
+function damageEnemy(enemy,damage){if(!enemy.parent)return;enemy.userData.hp-=damage;enemy.userData.hit=.12;if(enemy.userData.hp<=0){const p=enemy.position.clone();scene.remove(enemy);const i=enemies.indexOf(enemy);if(i>=0)enemies.splice(i,1);kills++;scrap+=enemy.userData.kind==='heavy'?24:enemy.userData.kind==='tank'?13:7;energy=Math.min(100,energy+1.4);flashAt(p,0xff8c42);sound.playExplosion(enemy.userData.kind==='heavy'?'large':'small');updateHud()}}
+function placeStructure(type,x,z){const cost=prices[type];if(scrap<cost){showToast('SCRAP ไม่เพียงพอ');return}if(Math.hypot(x,z)<4.2){showToast('พื้นที่ศูนย์บัญชาการถูกสงวนไว้');return}if(structures.some(s=>s.position.distanceTo(new THREE.Vector3(x,0,z))<2.2)){showToast('ตำแหน่งนี้ถูกใช้งานแล้ว');return}const g=type==='wall'?makeWall(x,z):makeTurret(type,x,z);structures.push(g);scrap-=cost;selected=g;$('selection-name').textContent=type.toUpperCase();$('selection-desc').textContent=descriptions[type]||'แนวป้องกัน Sector 07';updateHud();showToast('ติดตั้ง '+type.toUpperCase()+' สำเร็จ')}
+function fireTurrets(dt){for(const s of structures){const d=s.userData;if(d.type==='wall')continue;d.cooldown-=dt;if(d.cooldown>0)continue;let target=null,best=Infinity;for(const e of enemies){const dist=s.position.distanceTo(e.position);if(dist<d.range&&dist<best){best=dist;target=e}}if(!target)continue;d.cooldown=d.type==='mortar'?1.5:d.type==='tesla'?0.85:0.32;const from=s.position.clone().add(new THREE.Vector3(0,1.8,0));const to=target.position.clone().add(new THREE.Vector3(0,.75,0));d.head.lookAt(to.x,d.head.position.y,to.z);makeProjectile(from,to,d.type,target);sound.playShot(d.type==='mortar'?'shell':d.type==='tesla'?'arc':'bullet')}}
+function updateBullets(dt){for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];if(b.target&&!b.target.parent){scene.remove(b.mesh);bullets.splice(i,1);continue}b.life-=dt;const dest=b.target?b.target.position.clone().add(new THREE.Vector3(0,.7,0)):b.to;const dir=dest.clone().sub(b.mesh.position);const dist=dir.length();if(dist<.5||b.life<=0){if(b.target&&b.target.parent){damageEnemy(b.target,b.kind==='mortar'?100:b.kind==='tesla'?34:17);if(b.kind==='mortar')flashAt(dest,0xffb25c)}scene.remove(b.mesh);bullets.splice(i,1);continue}b.mesh.position.add(dir.normalize().multiplyScalar(Math.min(dist,b.speed*dt)));if(b.kind==='mortar')b.mesh.position.y+=Math.sin((.35-b.life)*8)*.08}}
+function updateEnemies(dt){for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];const dir=new THREE.Vector3(-e.position.x,0,-e.position.z).normalize();e.position.addScaledVector(dir,e.userData.speed*dt);e.rotation.y=Math.atan2(dir.x,dir.z);if(e.userData.hit>0){e.userData.hit-=dt;e.scale.setScalar(1.08)}else e.scale.setScalar(1);if(e.position.length()<4.6){coreHp-=e.userData.attack;flashAt(new THREE.Vector3(0,1,0),0xff4d42);scene.remove(e);enemies.splice(i,1);updateHud();if(coreHp<=0){gameOver();return}}}}
+function updateUnits(dt){for(const u of units){const d=u.userData;const diff=d.target.clone().sub(u.position);if(diff.length()>.25)u.position.addScaledVector(diff.normalize(),dt*3.5);let target=null,bd=9;for(const e of enemies){const dist=u.position.distanceTo(e.position);if(dist<bd){bd=dist;target=e}}d.cooldown-=dt;if(target&&d.cooldown<=0){d.cooldown=.75;makeProjectile(u.position.clone().add(new THREE.Vector3(0,1,0)),target.position.clone().add(new THREE.Vector3(0,.7,0)),'bullet',target)}if(d.selected){u.position.y=.12+Math.sin(elapsed*5)*.08}else u.position.y=0}}
+function updateParticles(dt){for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;p.sprite.position.addScaledVector(p.v,dt);p.v.y-=dt*5;p.sprite.material.opacity=Math.max(0,p.life/p.max);p.sprite.scale.multiplyScalar(1+dt*1.2);if(p.life<=0){scene.remove(p.sprite);p.sprite.material.dispose();particles.splice(i,1)}}}
+function gameOver(){phase='over';$('gameover').classList.remove('hidden');$('final-stats').textContent='ป้องกันได้ '+wave+' เวฟ • กำจัดศัตรู '+kills+' ตัว';}
+function resetGame(){for(const o of [...structures,...enemies,...bullets.map(b=>b.mesh),...units,...particles.map(p=>p.sprite)])scene.remove(o);structures.length=0;enemies.length=0;bullets.length=0;particles.length=0;units.length=0;for(let i=0;i<3;i++)units.push(makeSoldier(-3+i*1.5,4));wave=0;scrap=280;energy=100;kills=0;coreHp=1000;phase='build';prepTimer=10;paused=false;selected=null;$('mission-status').textContent='วางป้อมปืนและกำแพง ก่อนเริ่มการปะทะ';$('gameover').classList.add('hidden');$('start-screen').classList.add('hidden');updateHud()}
+function issueAirstrike(emp=false){const cost=emp?28:35;if(energy<cost){showToast('ENERGY ไม่เพียงพอ');return}energy-=cost;if(emp){for(const e of [...enemies]){if(e.position.length()<13)damageEnemy(e,160)}flashAt(new THREE.Vector3(0,1,0),0x55dff5);showToast('EMP PULSE ACTIVATED')}else{for(let i=0;i<6;i++){const x=(Math.random()-.5)*16,z=(Math.random()-.5)*16;const p=new THREE.Vector3(x,1,z);for(const e of [...enemies])if(e.position.distanceTo(p)<4.5)damageEnemy(e,130);flashAt(p,0xffa54b)}showToast('AIRSTRIKE INBOUND')}updateHud()}
+function getGroundPoint(ev){const rect=renderer.domElement.getBoundingClientRect();pointer.x=((ev.clientX-rect.left)/rect.width)*2-1;pointer.y=-((ev.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const point=new THREE.Vector3();raycaster.ray.intersectPlane(groundPlane,point);return point}
+let pointerDown=null,dragging=false,lastPointer=null;
+renderer.domElement.addEventListener('pointerdown',e=>{pointerDown={x:e.clientX,y:e.clientY,id:e.pointerId};lastPointer={x:e.clientX,y:e.clientY};dragging=false;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!pointerDown)return;const dx=e.clientX-lastPointer.x,dy=e.clientY-lastPointer.y;if(Math.hypot(e.clientX-pointerDown.x,e.clientY-pointerDown.y)>7)dragging=true;if(dragging){cameraTarget.x-=dx*.035*camera.zoom;cameraTarget.z-=dy*.035*camera.zoom;camera.position.x-=dx*.035*camera.zoom;camera.position.z-=dy*.035*camera.zoom;camera.lookAt(cameraTarget)}lastPointer={x:e.clientX,y:e.clientY}});
+renderer.domElement.addEventListener('pointerup',e=>{if(!pointerDown)return;if(!dragging){const p=getGroundPoint(e);if(ability){issueAirstrike(ability==='emp');ability=null}else if(selectedUnits.length){for(const u of selectedUnits)u.userData.target.set(p.x,0,p.z);selectedUnits=[];showToast('MOVE ORDER RECEIVED')}else if(buildType){placeStructure(buildType,Math.round(p.x*2)/2,Math.round(p.z*2)/2)}else{const hit=raycaster.intersectObjects([...structures,...units],true)[0];if(hit){let root=hit.object;while(root.parent&&root.parent!==scene)root=root.parent;if(units.includes(root)){root.userData.selected=!root.userData.selected;selectedUnits=root.userData.selected?[root]:[];showToast('SQUAD SELECTED')}else if(structures.includes(root)){selected=root;$('selection-name').textContent=root.userData.type.toUpperCase();$('selection-desc').textContent=descriptions[root.userData.type]||'Fortification'}}}}pointerDown=null;dragging=false});
+renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();zoomCamera(e.deltaY>0?1.08:.92)},{passive:false});
+function zoomCamera(f){camera.zoom=Math.max(.68,Math.min(1.7,camera.zoom*f));camera.updateProjectionMatrix()}
+function resetCamera(){cameraTarget.set(0,0,0);camera.position.set(32,34,38);camera.lookAt(cameraTarget);camera.zoom=1;camera.updateProjectionMatrix()}
+document.querySelectorAll('[data-build]').forEach(btn=>btn.addEventListener('click',()=>{buildType=btn.dataset.build;ability=null;document.querySelectorAll('[data-build]').forEach(b=>b.classList.toggle('active',b===btn));showToast('เลือก '+buildType.toUpperCase()+' — แตะพื้นที่ว่างเพื่อวาง')}));
+$('start').addEventListener('click',()=>{sound.unlock();$('start-screen').classList.add('hidden');phase='build';prepTimer=10;$('mission-status').textContent='วางป้อมปืนและกำแพง • ศัตรูจะบุกใน 10 วินาที';showToast('เตรียมแนวป้องกัน — 10 วินาที');updateHud()});
+$('restart').addEventListener('click',()=>{sound.unlock();resetGame()});
+$('send-wave').addEventListener('click',()=>beginWave());
+$('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'▶':'Ⅱ';showToast(paused?'PAUSED':'RESUMED')});
+$('speed').addEventListener('click',()=>{speed=speed===1?2:speed===2?3:1;$('speed').textContent=speed+'×'});
+$('sound').addEventListener('click',()=>{const muted=sound.toggleMute();$('sound').style.color=muted?'#ff6d63':'#c5d5d5'});
+$('recruit').addEventListener('click',()=>{if(scrap<80){showToast('SCRAP ไม่เพียงพอ');return}scrap-=80;units.push(makeSoldier(-4+Math.random()*8,5+Math.random()*2));updateHud();showToast('SQUAD REINFORCEMENTS DEPLOYED')});
+$('airstrike').addEventListener('click',()=>{ability='airstrike';showToast('เลือกพื้นที่โจมตี AIRSTRIKE')});
+$('emp').addEventListener('click',()=>{ability='emp';showToast('เลือกพื้นที่ปล่อย EMP')});
+$('zoom-in').addEventListener('click',()=>zoomCamera(.88));$('zoom-out').addEventListener('click',()=>zoomCamera(1.12));$('reset-camera').addEventListener('click',resetCamera);
+$('clear-selection').addEventListener('click',()=>{selected=null;selectedUnits=[];buildType=null;showToast('ยกเลิกการเลือก')});
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);pixelCanvas.width=Math.floor(w*(devicePixelRatio||1));pixelCanvas.height=Math.floor(h*(devicePixelRatio||1));pixelCanvas.style.width=w+'px';pixelCanvas.style.height=h+'px';pixelCtx.setTransform(devicePixelRatio||1,0,0,devicePixelRatio||1,0,0);const aspect=w/h;const span=37;camera.left=-span*aspect/1.65;camera.right=span*aspect/1.65;camera.top=span/1.65;camera.bottom=-span/1.65;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+function animate(now){requestAnimationFrame(animate);const raw=Math.min(.05,(now-lastTime)/1000);lastTime=now;const dt=paused?0:raw*speed;elapsed+=raw;if(phase==='build'&&prepTimer>0&&!paused){prepTimer-=dt;if(prepTimer<=0)beginWave()}if(phase==='wave'&&!paused){spawnTimer-=dt;if(spawnTimer<=0&&waveSpawned<waveTotal){spawnWaveEnemy();spawnTimer=Math.max(.42,1.3-wave*.025)}if(waveSpawned>=waveTotal&&enemies.length===0)endWave();energy=Math.min(100,energy+dt*.7)}if(dt>0){fireTurrets(dt);updateBullets(dt);updateEnemies(dt);updateUnits(dt);updateParticles(dt)}if(toastTimer>0){toastTimer-=raw;if(toastTimer<=0)$('toast').classList.remove('show')}if(shake>0)shake=Math.max(0,shake-raw*1.8);for(const o of scene.children)if(o.userData.billboard)o.lookAt(camera.position);renderer.render(scene,camera);if(pixelFx){pixelFx.updatePixelFx(pixelFxGame,raw);pixelCtx.clearRect(0,0,innerWidth,innerHeight);pixelFx.renderPixelFx(pixelCtx,pixelFxGame)}}
+updateHud();requestAnimationFrame(animate);
