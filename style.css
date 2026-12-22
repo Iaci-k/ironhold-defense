@@ -861,7 +861,7 @@ button {
 
 /* Responsive adjustments */
 @media (max-width: 1080px) {
-  .unit-command-dock { top: 112px; }
+  .unit-command-dock { top: 128px; }
   .minimap-frame {
     display: none;
   }
@@ -922,7 +922,7 @@ button {
 }
 .unit-command-btn:active { transform: translateY(1px); filter: brightness(1.2); }
 @media (max-width: 680px) {
-  .unit-command-dock { top: 144px; left: 8px; gap: 4px; padding: 4px; }
+  .unit-command-dock { top: 156px; left: 8px; gap: 4px; padding: 4px; }
   .unit-command-btn { min-height: 38px; padding: 7px 9px; font-size: 11px; }
   .unit-count-pill { min-width: 54px; padding: 7px 6px; }
 }
