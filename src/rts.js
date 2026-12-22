@@ -196,7 +196,7 @@ export function updateRtsUnits(game, dt) {
       if (distance > unit.range * 0.82) {
         destination = { x: target.x, y: target.y };
         const targetKey = Math.floor(target.x / TILE_SIZE) + ',' + Math.floor(target.y / TILE_SIZE);
-        if (unit.pathTargetKey !== targetKey || unit.pathIndex >= unit.path.length) {
+        if (unit.pathTargetKey !== targetKey) {
           unit.path = findSquadPath(game, unit.x, unit.y, target.x, target.y);
           unit.pathIndex = 0; unit.pathTargetKey = targetKey;
         }
