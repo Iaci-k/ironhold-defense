@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "free-game-dev-assets": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "github:TMHSDigital/Free-Game-Dev-Assets",
+        "mcp"
+      ]
+    }
+  }
+}
