@@ -16,7 +16,7 @@ const EFFECTS = {
   iceSpikes,
   zapHit,
 };
-const MAX_ACTIVE_EFFECTS = 14;
+const MAX_ACTIVE_EFFECTS = 8;
 
 export function spawnPixelFx(game, id, x, y, options = {}) {
   const module = EFFECTS[id];
@@ -66,7 +66,10 @@ export function updatePixelFx(game, dt) {
 
 export function renderPixelFx(ctx, game) {
   if (!game.pixelEffects?.length) return;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
   for (const item of game.pixelEffects) {
     ctx.drawImage(item.canvas, item.x, item.y);
   }
+  ctx.restore();
 }
