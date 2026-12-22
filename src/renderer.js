@@ -12,6 +12,7 @@ import {
   ABILITIES,
 } from './config.js';
 import { traceGatePath } from './pathfinding.js';
+import { renderPixelFx } from './pixel-vfx.js';
 
 // Polyfill roundRect for iPadOS Safari < 16.0 and older WebViews
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
@@ -87,6 +88,9 @@ export function renderGame(ctx, game, width, height) {
 
   // 11. Beams, Tesla Lightning Arcs & Expanding Shockwave Rings
   renderVfx(ctx, game);
+
+  // 11.5. PixelFX impact, explosion, frost and electric effects
+  renderPixelFx(ctx, game);
 
   // 12. Sweeping Airstrike Fighter Jets
   renderAirstrikes(ctx, game);
