@@ -15,6 +15,7 @@ import { traceGatePath } from './pathfinding.js';
 import { renderRtsUnits } from './rts.js';
 import { applyIsometricCamera } from './isometric.js';
 import { renderKenneyParticles } from './kenney-vfx.js';
+import { renderMintBattlefieldAssets } from './mint-assets.js';
 
 // Polyfill roundRect for iPadOS Safari < 16.0 and older WebViews
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
@@ -51,6 +52,7 @@ export function renderGame(ctx, game, width, height) {
 
   // 2. Persistent blast craters & scorch decals
   ctx.drawImage(game.decalCanvas, 0, 0);
+  renderMintBattlefieldAssets(ctx, game);
 
   // 3. Breach gate status beacons & animated route preview chevrons
   renderBreachGates(ctx, game);
