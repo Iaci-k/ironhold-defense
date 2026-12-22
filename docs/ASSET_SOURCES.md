@@ -44,3 +44,7 @@ The upstream project explicitly links to creators' download pages and does not r
 4. HUD artwork only after confirming it improves readability on iPad.
 
 The upstream catalogue's starter stacks are recommendations for different game genres/engines; they are not a drop-in install for this HTML5 Canvas project. Always read the linked entry and the source's current licence before shipping.
+
+## Optional live catalogue MCP
+
+The repository root includes `.mcp.json`, which exposes the upstream `free-game-dev-assets` MCP server to MCP-compatible coding clients. It provides catalogue search, entry lookup, licence checks and starter-stack lookup. It is a development-time assistant integration; it does not download or bundle third-party assets into the deployed game.
