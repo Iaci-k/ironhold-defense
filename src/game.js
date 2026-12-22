@@ -25,7 +25,7 @@ import {
 import { createMapData, bakeTerrainCanvas, createDecalCanvas, stampCrater } from './map.js';
 import { sound } from './audio.js';
 import { createRtsUnits, updateRtsUnits, handleRtsClick, recruitRtsSquad, selectAllRtsUnits } from './rts.js';
-import { isoDeltaToWorld, screenDeltaToWorld, worldToIso } from './isometric.js';
+import { isoDeltaToWorld } from './isometric.js';
 
 let pixelVfxModule = null;
 let pixelVfxLoading = false;
