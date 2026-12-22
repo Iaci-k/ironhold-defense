@@ -123,6 +123,10 @@ export function handleRtsClick(game, world) {
 
   if (!game.selectedUnits.length) return false;
 
+  const tileX = Math.floor(world.x / TILE_SIZE);
+  const tileY = Math.floor(world.y / TILE_SIZE);
+  if (game.structures.has(tileX + ',' + tileY)) return false;
+
   const enemy = game.enemies.reduce((best, candidate) => {
     const dx = candidate.x - world.x;
     const dy = candidate.y - world.y;
