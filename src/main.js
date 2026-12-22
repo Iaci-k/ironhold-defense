@@ -70,15 +70,17 @@ const buildDock = document.getElementById('build-dock');
 const abilityDock = document.getElementById('ability-dock');
 const tooltip = document.getElementById('tooltip');
 
+const buildCardEls = new Map();
+const abilityCardEls = new Map();
+let uiReady = false;
+
 const game = new Game((evt) => {
+  if (!uiReady) return;
   if (evt === 'gameover') showGameOver();
   if (evt === 'banner') syncBanner();
   if (evt === 'selection') syncSelectionUi();
   if (evt === 'state') syncHud();
 });
-
-const buildCardEls = new Map();
-const abilityCardEls = new Map();
 
 function buildDocks() {
   buildDock.innerHTML = '';
@@ -372,11 +374,38 @@ for (const mb of modeButtons) {
   mb.addEventListener('click', () => game.cycleTargetMode(mb.dataset.mode));
 }
 
-// Canvas mouse / pan / zoom controls
+// Canvas mouse / iPad touch pan / pinch-zoom controls
 let dragMoved = false;
+const activeTouches = new Map();
+let pinchState = null;
+
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch') {
+    activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activeTouches.size === 2) {
+      const pts = Array.from(activeTouches.values());
+      const cx = (pts[0].x + pts[1].x) / 2;
+      const cy = (pts[0].y + pts[1].y) / 2;
+      pinchState = {
+        dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1,
+        zoom: game.camera.zoom,
+        cx,
+        cy,
+        camX: game.camera.x,
+        camY: game.camera.y,
+      };
+      return;
+    }
+    if (activeTouches.size === 1) {
+      dragMoved = false;
+      game.pointerScreen.x = e.clientX;
+      game.pointerScreen.y = e.clientY;
+    }
+    return;
+  }
+
   dragMoved = false;
   if (e.button === 1 || e.button === 2) {
     game.isPanning = true;
@@ -396,6 +425,26 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 window.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'touch' && activeTouches.has(e.pointerId)) {
+    activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activeTouches.size === 2 && pinchState) {
+      const pts = Array.from(activeTouches.values());
+      const cx = (pts[0].x + pts[1].x) / 2;
+      const cy = (pts[0].y + pts[1].y) / 2;
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      const nextZoom = Math.max(
+        game.camera.minZoom,
+        Math.min(game.camera.maxZoom, pinchState.zoom * (dist / pinchState.dist))
+      );
+      game.camera.zoom = nextZoom;
+      game.camera.x = pinchState.camX - (cx - pinchState.cx) / nextZoom;
+      game.camera.y = pinchState.camY - (cy - pinchState.cy) / nextZoom;
+      game.clampCamera();
+      dragMoved = true;
+      return;
+    }
+  }
+
   game.pointerScreen.x = e.clientX;
   game.pointerScreen.y = e.clientY;
   if (game.isPanning) {
@@ -408,14 +457,30 @@ window.addEventListener('pointermove', (e) => {
   }
 });
 
-window.addEventListener('pointerup', (e) => {
-  if (e.button === 2 && !dragMoved && game.mode === 'playing') {
+function handlePointerEnd(e) {
+  if (e.pointerType === 'touch') {
+    const wasSingle = activeTouches.size === 1 && activeTouches.has(e.pointerId) && !pinchState;
+    activeTouches.delete(e.pointerId);
+    if (activeTouches.size < 2) pinchState = null;
+    if (wasSingle && !dragMoved && e.type === 'pointerup' && game.mode === 'playing') {
+      game.pointerScreen.x = e.clientX;
+      game.pointerScreen.y = e.clientY;
+      game.handleCanvasClick(e.clientX, e.clientY, 0);
+    }
+    if (activeTouches.size === 0) dragMoved = false;
+    return;
+  }
+
+  if (e.button === 2 && !dragMoved && e.type === 'pointerup' && game.mode === 'playing') {
     game.cancelSelection();
   }
   if (e.button === 1 || e.button === 2) {
     game.isPanning = false;
   }
-});
+}
+
+window.addEventListener('pointerup', handlePointerEnd);
+window.addEventListener('pointercancel', handlePointerEnd);
 
 canvas.addEventListener(
   'wheel',
@@ -453,6 +518,9 @@ window.addEventListener('pointermove', (e) => {
   if (miniDragging) moveCamFromMinimap(e);
 });
 window.addEventListener('pointerup', () => {
+  miniDragging = false;
+});
+window.addEventListener('pointercancel', () => {
   miniDragging = false;
 });
 
@@ -504,6 +572,8 @@ window.addEventListener('resize', resize);
 // Bootstrap & main animation loop
 buildDocks();
 resize();
+uiReady = true;
+syncHud();
 if (game.bestWave > 0) {
   titleBestWave.textContent = `สถิติสูงสุด: Wave ${game.bestWave}`;
 }

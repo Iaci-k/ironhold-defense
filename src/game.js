@@ -27,6 +27,22 @@ import { sound } from './audio.js';
 
 const BEST_WAVE_KEY = 'ironhold_best_wave_v1';
 
+function readBestWave() {
+  try {
+    return Number(localStorage.getItem(BEST_WAVE_KEY) || 0);
+  } catch {
+    return 0;
+  }
+}
+
+function saveBestWave(wave) {
+  try {
+    localStorage.setItem(BEST_WAVE_KEY, String(wave));
+  } catch {
+    // Ignore storage quota/privacy errors on iOS/iPadOS
+  }
+}
+
 export class Game {
   constructor(onUiEvent = () => {}) {
     this.onUiEvent = onUiEvent;
@@ -54,7 +70,7 @@ export class Game {
     this.isPanning = false;
     this.panStart = { x: 0, y: 0, camX: 0, camY: 0 };
 
-    this.bestWave = Number(localStorage.getItem(BEST_WAVE_KEY) || 0);
+    this.bestWave = readBestWave();
     this.time = 0;
     this.ambientDust = this._createAmbientDust(65);
     this.reset('title');
@@ -629,7 +645,7 @@ export class Game {
 
     if (this.wave > this.bestWave) {
       this.bestWave = this.wave;
-      localStorage.setItem(BEST_WAVE_KEY, String(this.bestWave));
+      saveBestWave(this.bestWave);
     }
 
     // Calculate wave clear bonus + bank interest + Overdrive Relay income + minor core patch
@@ -1385,7 +1401,7 @@ export class Game {
           this.mode = 'gameover';
           if (this.wave > this.bestWave) {
             this.bestWave = this.wave;
-            localStorage.setItem(BEST_WAVE_KEY, String(this.bestWave));
+            saveBestWave(this.bestWave);
           }
           sound.playExplosion('boss');
           this.onUiEvent('gameover');
