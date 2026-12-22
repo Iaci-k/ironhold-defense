@@ -24,7 +24,9 @@ import {
 } from './pathfinding.js';
 import { createMapData, bakeTerrainCanvas, createDecalCanvas, stampCrater } from './map.js';
 import { sound } from './audio.js';
-import { spawnPixelFx, updatePixelFx } from './pixel-vfx.js';
+
+let pixelVfxModule = null;
+let pixelVfxLoading = false;
 
 const BEST_WAVE_KEY = 'ironhold_best_wave_v1';
 
@@ -813,7 +815,7 @@ export class Game {
     this._updateEnemies(dt);
     this._updateProjectiles(dt);
     this._updateVfx(dt);
-    updatePixelFx(this, dt);
+    if (pixelVfxModule) pixelVfxModule.updatePixelFx(this, dt);
   }
 
   _updateCameraControls(dt) {
@@ -1450,7 +1452,28 @@ export class Game {
   }
 
   _spawnPixelEffect(id, x, y, options = {}) {
-    spawnPixelFx(this, id, x, y, options);
+    // Load optional visual effects only after gameplay begins; a CDN failure must never block startup.
+    if (pixelVfxModule) {
+      pixelVfxModule.spawnPixelFx(this, id, x, y, options);
+      return;
+    }
+    if (pixelVfxLoading) return;
+    pixelVfxLoading = true;
+    import('./pixel-vfx.js')
+      .then((module) => {
+        pixelVfxModule = module;
+        pixelVfxModule.spawnPixelFx(this, id, x, y, options);
+      })
+      .catch((error) => {
+        console.warn('Pixel effects unavailable; continuing with built-in effects.', error);
+      })
+      .finally(() => {
+        pixelVfxLoading = false;
+      });
+  }
+
+  renderPixelEffects(ctx) {
+    if (pixelVfxModule) pixelVfxModule.renderPixelFx(ctx, this);
   }
 
   _updateVfx(dt) {
