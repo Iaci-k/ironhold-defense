@@ -13,6 +13,7 @@ import {
 } from './config.js';
 import { traceGatePath } from './pathfinding.js';
 import { renderRtsUnits } from './rts.js';
+import { applyIsometricCamera } from './isometric.js';
 
 // Polyfill roundRect for iPadOS Safari < 16.0 and older WebViews
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
@@ -38,13 +39,14 @@ export function renderGame(ctx, game, width, height) {
   ctx.fillStyle = '#201c19';
   ctx.fillRect(0, 0, width, height);
 
-  // Camera transform with micro-shake
-  ctx.translate(width / 2 + game.camera.shakeX, height / 2 + game.camera.shakeY);
-  ctx.scale(game.camera.zoom, game.camera.zoom);
-  ctx.translate(-game.camera.x, -game.camera.y);
+  // Isometric camera: world coordinates remain unchanged for pathfinding and combat.
+  applyIsometricCamera(ctx, game, width, height);
 
-  // 1. Baked textured desert canyon terrain
+  // 1. Baked textured desert canyon terrain, projected into a tactical diamond.
   ctx.drawImage(game.terrainCanvas, 0, 0);
+
+  // Subtle tile bevels and tactical lane accents make the angled grid readable.
+  renderIsometricGrid(ctx, game);
 
   // 2. Persistent blast craters & scorch decals
   ctx.drawImage(game.decalCanvas, 0, 0);
@@ -113,6 +115,48 @@ export function renderGame(ctx, game, width, height) {
 
   // 16. Subtle dynamic time-of-day atmospheric tint (escalates gently with wave!)
   renderAtmosphere(ctx, game, width, height);
+}
+
+function renderIsometricGrid(ctx, game) {
+  const tiles = game.mapData.tiles;
+  ctx.save();
+  ctx.lineWidth = 1;
+  ctx.lineJoin = 'round';
+  for (let y = 0; y < GRID_ROWS; y++) {
+    for (let x = 0; x < GRID_COLS; x++) {
+      const tile = tiles[y * GRID_COLS + x];
+      const px = x * TILE_SIZE;
+      const py = y * TILE_SIZE;
+      ctx.beginPath();
+      ctx.moveTo(px + TILE_SIZE / 2, py + 1);
+      ctx.lineTo(px + TILE_SIZE - 1, py + TILE_SIZE / 2);
+      ctx.lineTo(px + TILE_SIZE / 2, py + TILE_SIZE - 1);
+      ctx.lineTo(px + 1, py + TILE_SIZE / 2);
+      ctx.closePath();
+      if (tile === TILE.ROAD) {
+        ctx.fillStyle = 'rgba(225, 174, 112, 0.035)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 220, 168, 0.105)';
+      } else if (tile === TILE.CONCRETE || tile === TILE.CORE) {
+        ctx.strokeStyle = 'rgba(205, 224, 230, 0.15)';
+      } else if (tile === TILE.ROCK) {
+        ctx.strokeStyle = 'rgba(255, 218, 165, 0.19)';
+      } else {
+        ctx.strokeStyle = 'rgba(255, 238, 210, 0.055)';
+      }
+      ctx.stroke();
+    }
+  }
+
+  // Moving tactical sweep glides over the arena without adding expensive blur layers.
+  const sweepX = ((game.time * 34) % (WORLD_W + 420)) - 210;
+  ctx.strokeStyle = 'rgba(91, 204, 222, 0.085)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(sweepX, 0);
+  ctx.lineTo(sweepX - 180, WORLD_H);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function renderBreachGates(ctx, game) {
