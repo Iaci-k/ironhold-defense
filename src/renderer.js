@@ -15,6 +15,7 @@ import { traceGatePath } from './pathfinding.js';
 import { renderRtsUnits } from './rts.js';
 import { applyIsometricCamera } from './isometric.js';
 import { renderKenneyParticles } from './kenney-vfx.js';
+import { renderMintBattlefieldAssets } from './mint-assets.js';
 
 // Polyfill roundRect for iPadOS Safari < 16.0 and older WebViews
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
@@ -45,6 +46,7 @@ export function renderGame(ctx, game, width, height) {
 
   // 1. Baked textured desert canyon terrain, projected into a tactical diamond.
   ctx.drawImage(game.terrainCanvas, 0, 0);
+  renderMintBattlefieldAssets(ctx, game);
 
   // Subtle tile bevels and tactical lane accents make the angled grid readable.
   renderIsometricGrid(ctx, game);
