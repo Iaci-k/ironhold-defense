@@ -24,6 +24,7 @@ import {
 } from './pathfinding.js';
 import { createMapData, bakeTerrainCanvas, createDecalCanvas, stampCrater } from './map.js';
 import { sound } from './audio.js';
+import { createRtsUnits, updateRtsUnits, handleRtsClick, recruitRtsSquad, selectAllRtsUnits } from './rts.js';
 
 let pixelVfxModule = null;
 let pixelVfxLoading = false;
@@ -119,6 +120,7 @@ export class Game {
     this.totalIncome = ECONOMY.startScrap;
 
     this.nextId = 1;
+    createRtsUnits(this);
     this.structures = new Map(); // key "tx,ty" -> structure object
     this.structureList = [];
     this.enemies = [];
@@ -134,6 +136,7 @@ export class Game {
     this.selectedBuild = null; // structure id string
     this.selectedAbility = null; // ability id string
     this.selectedStructure = null; // placed structure ref
+    this.selectedUnits = this.selectedUnits || [];
 
     this.abilityCooldowns = { airstrike: 0, emp: 0, overcharge: 0 };
     this.overchargeTimer = 0;
@@ -161,7 +164,17 @@ export class Game {
   startGame() {
     sound.unlock();
     this.reset('playing');
-    this.showBanner('WAVE 1 กำลังมา', 'สร้างป้อมและกำแพงเพื่อป้องกันฐานบัญชาการ', '#f0a500', 3.4);
+    this.showBanner('WAVE 1 กำลังมา', 'แตะเลือกหน่วยรบ แล้วแตะพื้นเพื่อเคลื่อนที่ หรือแตะศัตรูเพื่อโจมตี', '#f0a500', 3.4);
+  }
+
+  recruitSquad() {
+    const ok = recruitRtsSquad(this);
+    if (!ok) sound.playError();
+    return ok;
+  }
+
+  selectAllSquads() {
+    selectAllRtsUnits(this);
   }
 
   fitCameraToViewport() {
@@ -293,6 +306,8 @@ export class Game {
     this.selectedBuild = null;
     this.selectedAbility = null;
     this.selectedStructure = null;
+    this.selectedUnits = [];
+    for (const unit of this.units || []) unit.selected = false;
     this.hoverValidation = null;
     this.onUiEvent('selection');
   }
@@ -497,6 +512,8 @@ export class Game {
       this.placeStructure(tx, ty, this.selectedBuild);
       return;
     }
+
+    if (handleRtsClick(this, world)) return;
 
     // Select placed structure
     if (inBounds(tx, ty)) {
@@ -812,6 +829,7 @@ export class Game {
 
     this._updateAirstrikes(dt);
     this._updateStructures(dt);
+    updateRtsUnits(this, dt);
     this._updateEnemies(dt);
     this._updateProjectiles(dt);
     this._updateVfx(dt);
