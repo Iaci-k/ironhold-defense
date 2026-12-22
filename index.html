@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>IRONHOLD: Sector 7 — เกมป้องกันฐานแนว RTS</title>
+  <meta name="description" content="เกมป้องกันฐานแนว RTS มุมมองยุทธวิธี วางกำแพงสร้างเขาวงกต ติดตั้งป้อมปืน 7 ชนิด ใช้สกิลทางอากาศ ต้านทานเวฟศัตรูไม่รู้จบ" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main class="game-shell" id="game-shell">
+    <!-- Full-viewport RTS tactical canvas -->
+    <canvas id="game-canvas" aria-label="สนามรบ IRONHOLD Sector 7"></canvas>
+
+    <!-- Title Screen Overlay (floats over live animated canyon battlefield) -->
+    <section class="overlay-screen" id="title-screen" aria-label="หน้าแรก">
+      <div class="title-card">
+        <div class="sector-tag">SECTOR 07 // TACTICAL BASE DEFENSE</div>
+        <h1 class="game-title">IRONHOLD</h1>
+        <p class="game-subtitle">ฐานป้อมปราการเหล็ก — ป้องกันฐานแนว RTS ต้านทานเวฟไร้ขีดจำกัด</p>
+        <div class="title-features">
+          <span>สร้างแนวกำแพงเบี่ยงทาง</span>
+          <span>ป้อมปืน 7 ชนิด + อัปเกรด Lv.3</span>
+          <span>สกิลผู้บัญชาการ Q / E / R</span>
+        </div>
+        <button id="btn-deploy" class="btn-primary">
+          <span>เริ่มปฏิบัติการ</span>
+          <span class="btn-en">DEPLOY</span>
+        </button>
+        <div class="title-meta">
+          <span id="title-best-wave">สถิติสูงสุด: ยังไม่มี</span>
+          <span>WASD เลื่อนจอ • Scroll ซูม • 1–7 สร้างป้อม</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Active Gameplay HUD -->
+    <div id="hud" class="hud hidden">
+      <!-- Top Tactical Strip -->
+      <header class="top-bar">
+        <div class="hud-group hud-wave">
+          <div class="wave-badge">
+            <span class="label">WAVE</span>
+            <strong id="hud-wave" class="mono">0</strong>
+          </div>
+          <div class="wave-info">
+            <span id="hud-wave-status" class="status-text">เตรียมพร้อม</span>
+            <span id="hud-modifier" class="modifier-text">คลื่นปกติ</span>
+          </div>
+        </div>
+
+        <div class="hud-group hud-vitals">
+          <div class="vital-block">
+            <div class="vital-head">
+              <span class="label">CITADEL HP</span>
+              <span id="hud-core-hp" class="mono">1000 / 1000</span>
+            </div>
+            <div class="bar-track">
+              <div id="hud-core-bar" class="bar-fill bar-hp" style="width: 100%"></div>
+            </div>
+          </div>
+          <div class="stat-pill scrap-pill" title="Scrap สำหรับสร้างและอัปเกรดป้อม">
+            <span class="dot dot-amber"></span>
+            <span class="label">SCRAP</span>
+            <strong id="hud-scrap" class="mono">280</strong>
+          </div>
+          <div class="stat-pill energy-pill" title="พลังงานสำหรับใช้สกิลผู้บัญชาการ Q/E/R">
+            <span class="dot dot-cyan"></span>
+            <span class="label">ENERGY</span>
+            <strong id="hud-energy" class="mono">100</strong>
+          </div>
+          <div class="stat-pill kills-pill" title="จำนวนศัตรูที่ทำลาย">
+            <span class="label">KILLS</span>
+            <strong id="hud-kills" class="mono">0</strong>
+          </div>
+        </div>
+
+        <div class="hud-group hud-controls">
+          <button id="btn-send-wave" class="btn-wave" title="ส่งเวฟถัดไปทันทีเพื่อรับโบนัส Scrap (F)">
+            ส่งเวฟทันที
+          </button>
+          <div class="speed-group" role="group" aria-label="ความเร็วเกม">
+            <button id="btn-pause" class="btn-ctrl" title="หยุดชั่วคราว (P)">⏸</button>
+            <button id="btn-speed-1" class="btn-ctrl active" data-speed="1">1×</button>
+            <button id="btn-speed-2" class="btn-ctrl" data-speed="2">2×</button>
+            <button id="btn-speed-3" class="btn-ctrl" data-speed="3">3×</button>
+          </div>
+          <button id="btn-auto-wave" class="btn-ctrl active" title="ปล่อยเวฟถัดไปอัตโนมัติ">AUTO</button>
+          <button id="btn-reset-cam" class="btn-ctrl" title="รีเซ็ตมุมกล้อง (Space)">⌖</button>
+          <button id="btn-mute" class="btn-ctrl" title="เปิด/ปิดเสียง (M)">🔊</button>
+        </div>
+      </header>
+
+      <!-- Boss HP Bar (shown only during boss waves) -->
+      <div id="boss-bar-wrap" class="boss-bar-wrap hidden">
+        <div class="boss-bar-head">
+          <span id="boss-name">DREADNOUGHT</span>
+          <span id="boss-hp-text" class="mono">0 / 0</span>
+        </div>
+        <div class="boss-track">
+          <div id="boss-shield-fill" class="boss-fill-shield" style="width: 0%"></div>
+          <div id="boss-hp-fill" class="boss-fill-hp" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- Wave / Alert Floating Banner -->
+      <div id="alert-banner" class="alert-banner hidden">
+        <strong id="alert-title">WAVE 1</strong>
+        <span id="alert-sub">เตรียมพร้อม</span>
+      </div>
+
+      <!-- Contextual Turret Inspector Panel -->
+      <aside id="inspector-panel" class="inspector-panel hidden" aria-label="ข้อมูลป้อมปืน">
+        <div class="inspector-head">
+          <div>
+            <div class="inspector-title">
+              <strong id="insp-name">ปืนกลคู่</strong>
+              <span id="insp-level" class="insp-lvl">LV.1</span>
+            </div>
+            <div id="insp-stats" class="insp-stats">DMG 16 • RATE 3.1/s • RNG 178</div>
+          </div>
+          <button id="btn-insp-close" class="btn-icon-sm" title="ปิด (Esc)">✕</button>
+        </div>
+        <div class="inspector-meta">
+          <span id="insp-kills">กำจัด: 0</span>
+          <span id="insp-dmg">ดาเมจรวม: 0</span>
+          <span id="insp-buff" class="buff-tag hidden"></span>
+        </div>
+        <div id="insp-targets" class="target-modes">
+          <button class="btn-mode" data-mode="first">ใกล้ฐาน</button>
+          <button class="btn-mode" data-mode="strong">อึดสุด</button>
+          <button class="btn-mode" data-mode="weak">อ่อนสุด</button>
+          <button class="btn-mode" data-mode="close">ใกล้ป้อม</button>
+        </div>
+        <div class="inspector-actions">
+          <button id="btn-upgrade" class="btn-upgrade">อัปเกรด (U)</button>
+          <button id="btn-sell" class="btn-sell">ขาย (X)</button>
+        </div>
+      </aside>
+
+      <!-- Hover Tooltip for Build & Ability Cards -->
+      <div id="tooltip" class="tooltip hidden" role="tooltip"></div>
+
+      <!-- Bottom Dock: Minimap + Build Palette + Commander Abilities -->
+      <footer class="bottom-dock">
+        <div class="minimap-frame">
+          <canvas id="minimap-canvas" width="192" height="120" title="คลิกหรือลากเพื่อเลื่อนกล้อง"></canvas>
+          <div class="minimap-label">TACTICAL RADAR</div>
+        </div>
+
+        <div id="build-dock" class="build-dock" role="toolbar" aria-label="เลือกสิ่งปลูกสร้าง"></div>
+
+        <div id="ability-dock" class="ability-dock" role="toolbar" aria-label="สกิลผู้บัญชาการ"></div>
+      </footer>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <section class="overlay-screen hidden" id="gameover-screen" aria-label="จบเกม">
+      <div class="title-card gameover-card">
+        <div class="sector-tag danger-tag">CITADEL BREACHED</div>
+        <h2 class="gameover-title">ฐานบัญชาการแตกพ่าย</h2>
+        <div class="summary-grid">
+          <div class="summary-item">
+            <span class="label">WAVE ที่รอด</span>
+            <strong id="go-wave" class="mono">0</strong>
+          </div>
+          <div class="summary-item">
+            <span class="label">สถิติสูงสุด</span>
+            <strong id="go-best" class="mono">0</strong>
+          </div>
+          <div class="summary-item">
+            <span class="label">ศัตรูที่ทำลาย</span>
+            <strong id="go-kills" class="mono">0</strong>
+          </div>
+          <div class="summary-item">
+            <span class="label">ดาเมจรวม</span>
+            <strong id="go-dmg" class="mono">0</strong>
+          </div>
+        </div>
+        <button id="btn-redeploy" class="btn-primary">
+          <span>เริ่มใหม่ทันที</span>
+          <span class="btn-en">REDEPLOY</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
