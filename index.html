@@ -24,7 +24,7 @@
         <div class="title-features">
           <span>สร้างแนวกำแพงเบี่ยงทาง</span>
           <span>ป้อมปืน 7 ชนิด + อัปเกรด Lv.3</span>
-          <span>สกิลผู้บัญชาการ Q / E / R</span>
+          <span>สั่งการกองกำลังด้วยการสัมผัส</span>
         </div>
         <button id="btn-deploy" class="btn-primary">
           <span>เริ่มปฏิบัติการ</span>
@@ -32,7 +32,7 @@
         </button>
         <div class="title-meta">
           <span id="title-best-wave">สถิติสูงสุด: ยังไม่มี</span>
-          <span>WASD เลื่อนจอ • Scroll ซูม • 1–7 สร้างป้อม</span>
+          <span>แตะเลือกหน่วย • แตะพื้นเพื่อเคลื่อนที่ • แตะศัตรูเพื่อโจมตี</span>
         </div>
       </div>
     </section>
@@ -145,6 +145,12 @@
       <div id="tooltip" class="tooltip hidden" role="tooltip"></div>
 
       <!-- Bottom Dock: Minimap + Build Palette + Commander Abilities -->
+      <div class="unit-command-dock" aria-label="คำสั่งกองกำลัง">
+        <div class="unit-count-pill">UNITS <strong id="hud-unit-count">2</strong></div>
+        <button id="btn-select-all-units" class="unit-command-btn">เลือกทั้งหมด</button>
+        <button id="btn-train-squad" class="unit-command-btn recruit">+ หน่วยรบ · 80</button>
+      </div>
+
       <footer class="bottom-dock">
         <div class="minimap-frame">
           <canvas id="minimap-canvas" width="192" height="120" title="คลิกหรือลากเพื่อเลื่อนกล้อง"></canvas>
