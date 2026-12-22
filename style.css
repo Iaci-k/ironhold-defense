@@ -926,3 +926,56 @@ button {
   .unit-command-btn { min-height: 38px; padding: 7px 9px; font-size: 11px; }
   .unit-count-pill { min-width: 54px; padding: 7px 6px; }
 }
+
+
+/* Isometric battlefield polish — restrained tactical glass, readable on iPad. */
+.game-shell {
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(91, 128, 133, .13), transparent 58%),
+    #171b1e;
+}
+#game-canvas {
+  background: radial-gradient(ellipse at center, #30352f 0%, #171b1e 78%);
+  touch-action: none;
+}
+.title-card {
+  border-color: rgba(142, 190, 197, .32);
+  background: linear-gradient(145deg, rgba(18, 27, 31, .94), rgba(28, 34, 35, .86));
+  box-shadow: 0 22px 70px rgba(0,0,0,.48), inset 0 1px rgba(255,255,255,.08);
+  backdrop-filter: blur(16px);
+}
+.sector-tag {
+  color: #83d8df;
+  letter-spacing: .16em;
+}
+.game-title {
+  text-shadow: 0 0 28px rgba(67, 190, 205, .22), 0 4px 24px rgba(0,0,0,.6);
+}
+.unit-command-dock,
+.build-dock,
+.ability-dock,
+.minimap-frame {
+  border-color: rgba(140, 188, 195, .25);
+  background: rgba(13, 22, 26, .88);
+  box-shadow: 0 12px 34px rgba(0,0,0,.34), inset 0 1px rgba(255,255,255,.045);
+  backdrop-filter: blur(12px);
+}
+.unit-command-btn {
+  border-color: rgba(88, 197, 207, .4);
+  background: linear-gradient(180deg, rgba(39, 68, 74, .96), rgba(26, 43, 48, .96));
+}
+.unit-command-btn.recruit {
+  background: linear-gradient(180deg, #8a641a, #543d12);
+}
+.top-bar {
+  border-color: rgba(145, 185, 191, .18);
+}
+@media (max-width: 820px) {
+  .top-bar { gap: 5px; }
+  .unit-command-dock { top: 132px; }
+  .bottom-dock { gap: 5px; }
+  .build-dock, .ability-dock { max-width: calc(100vw - 12px); overflow-x: auto; }
+}
+@media (max-width: 680px) {
+  .unit-command-dock { top: 154px; }
+}
