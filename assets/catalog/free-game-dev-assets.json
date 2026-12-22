@@ -1,0 +1,192 @@
+{
+  "catalog": {
+    "name": "Free Game Dev Assets",
+    "repository": "https://github.com/TMHSDigital/Free-Game-Dev-Assets",
+    "website": "https://tmhsdigital.github.io/Free-Game-Dev-Assets/",
+    "catalogLicense": "CC0-1.0",
+    "integration": "curated-reference-index",
+    "note": "This catalog links to third-party asset sources; it does not redistribute the asset files. Each linked asset keeps its own licence."
+  },
+  "projectProfile": {
+    "name": "IRONHOLD: Sector 7",
+    "engine": "HTML5 Canvas / Vanilla JavaScript",
+    "target": "iPad 9 / touch-first",
+    "camera": "isometric 2.5D",
+    "preferredFormats": [
+      "PNG",
+      "OGG",
+      "WAV"
+    ],
+    "preferredAssetLicenses": [
+      "CC0",
+      "CC-BY-4.0",
+      "SIL OFL"
+    ],
+    "avoidMixingCameraProjections": true
+  },
+  "sources": [
+    {
+      "id": "kenney-tiny-town",
+      "name": "Kenney Tiny Town",
+      "category": "2d",
+      "url": "https://kenney.nl/assets/tiny-town",
+      "catalogEntry": "https://github.com/TMHSDigital/Free-Game-Dev-Assets/blob/main/catalog/2d/kenney-tiny-town.md",
+      "license": "CC0-1.0",
+      "commercial": true,
+      "attributionRequired": false,
+      "formats": [
+        "PNG"
+      ],
+      "projection": "isometric_3_4",
+      "grid": "16x16",
+      "role": "Isometric environment and settlement props; adapt selected pieces as base dressing.",
+      "integrationStatus": "candidate"
+    },
+    {
+      "id": "ninja-adventure",
+      "name": "Ninja Adventure",
+      "category": "2d",
+      "url": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+      "catalogEntry": "https://github.com/TMHSDigital/Free-Game-Dev-Assets/blob/main/catalog/2d/ninja-adventure.md",
+      "license": "CC0-1.0",
+      "commercial": true,
+      "attributionRequired": false,
+      "formats": [
+        "PNG",
+        "WAV"
+      ],
+      "projection": "isometric_3_4",
+      "grid": "16x16",
+      "role": "Isometric sprite/tileset reference; art style is fantasy and needs filtering before use.",
+      "integrationStatus": "candidate-review-style"
+    },
+    {
+      "id": "urizen-onebit",
+      "name": "Urizen 1Bit Tileset",
+      "category": "2d",
+      "url": "https://vurmux.itch.io/urizen-onebit-tileset",
+      "catalogEntry": "https://github.com/TMHSDigital/Free-Game-Dev-Assets/blob/main/catalog/2d/urizen-onebit.md",
+      "license": "CC0-1.0",
+      "commercial": true,
+      "attributionRequired": false,
+      "formats": [
+        "PNG"
+      ],
+      "projection": "isometric_3_4",
+      "grid": "12x12",
+      "role": "Isometric tileset reference; monochrome style may not match the military art direction.",
+      "integrationStatus": "candidate-review-style"
+    },
+    {
+      "id": "kenney-tiny-battle",
+      "name": "Kenney Tiny Battle",
+      "category": "2d",
+      "url": "https://kenney.nl/assets/tiny-battle",
+      "catalogEntry": "https://github.com/TMHSDigital/Free-Game-Dev-Assets/blob/main/catalog/2d/kenney-tiny-battle.md",
+      "license": "CC0-1.0",
+      "commercial": true,
+      "attributionRequired": false,
+      "formats": [
+        "PNG"
+      ],
+      "projection": "top_down",
+      "grid": "16x16",
+      "role": "Tactical map/unit-marker reference only; do not drop directly into the isometric world without reprojection.",
+      "integrationStatus": "reference-only"
+    },
+    {
+      "id": "kenney-ui-pack",
+      "name": "Kenney UI Pack",
+      "category": "2d",
+      "url": "https://kenney.nl/assets/ui-pack",
+      "catalogEntry": "https://github.com/TMHSDigital/Free-Game-Dev-Assets/blob/main/catalog/2d/kenney-ui-pack.md",
+      "license": "CC0-1.0",
+      "commercial": true,
+      "attributionRequired": false,
+      "formats": [
+        "PNG"
+      ],
+      "projection": "2d_flat",
+      "role": "HUD buttons, panels and interface pieces.",
+      "integrationStatus": "candidate"
+    },
+    {
+      "id": "kenney-particle-pack",
+      "name": "Kenney Particle Pack",
+      "category": "shaders-vfx",
+      "url": "https://kenney.nl/assets/particle-pack",
+      "catalogEntry": "https://github.com/TMHSDigital/Free-Game-Dev-Assets/blob/main/catalog/shaders-vfx/kenney-particle-pack.md",
+      "license": "CC0-1.0",
+      "commercial": true,
+      "attributionRequired": false,
+      "formats": [
+        "PNG"
+      ],
+      "role": "Particle textures, sparks, glows and impact sprites for Canvas VFX.",
+      "integrationStatus": "candidate"
+    },
+    {
+      "id": "kenney-smoke-particles",
+      "name": "Kenney Smoke Particles",
+      "category": "shaders-vfx",
+      "url": "https://kenney.nl/assets/smoke-particles",
+      "catalogEntry": "https://github.com/TMHSDigital/Free-Game-Dev-Assets/blob/main/catalog/shaders-vfx/kenney-smoke-particles.md",
+      "license": "CC0-1.0",
+      "commercial": true,
+      "attributionRequired": false,
+      "formats": [
+        "PNG"
+      ],
+      "role": "Smoke and explosion particle frames.",
+      "integrationStatus": "candidate"
+    },
+    {
+      "id": "kenney-sci-fi-sounds",
+      "name": "Kenney Sci-fi Sounds",
+      "category": "audio",
+      "url": "https://kenney.nl/assets/sci-fi-sounds",
+      "catalogEntry": "https://github.com/TMHSDigital/Free-Game-Dev-Assets/blob/main/catalog/audio/kenney-sci-fi-sounds.md",
+      "license": "CC0-1.0",
+      "commercial": true,
+      "attributionRequired": false,
+      "formats": [
+        "OGG",
+        "WAV"
+      ],
+      "role": "Weapon, engine and electronic tactical sound effects.",
+      "integrationStatus": "candidate"
+    },
+    {
+      "id": "kenney-impact-sounds",
+      "name": "Kenney Impact Sounds",
+      "category": "audio",
+      "url": "https://kenney.nl/assets/impact-sounds",
+      "catalogEntry": "https://github.com/TMHSDigital/Free-Game-Dev-Assets/blob/main/catalog/audio/kenney-impact-sounds.md",
+      "license": "CC0-1.0",
+      "commercial": true,
+      "attributionRequired": false,
+      "formats": [
+        "OGG",
+        "WAV"
+      ],
+      "role": "Explosions, impacts and combat feedback sounds.",
+      "integrationStatus": "candidate"
+    },
+    {
+      "id": "kenney-ui-audio",
+      "name": "Kenney UI Audio",
+      "category": "audio",
+      "url": "https://kenney.nl/assets/ui-audio",
+      "catalogEntry": "https://github.com/TMHSDigital/Free-Game-Dev-Assets/blob/main/catalog/audio/kenney-ui-audio.md",
+      "license": "CC0-1.0",
+      "commercial": true,
+      "attributionRequired": false,
+      "formats": [
+        "OGG",
+        "WAV"
+      ],
+      "role": "Menu, selection and command confirmation sounds.",
+      "integrationStatus": "candidate"
+    }
+  ]
+}
