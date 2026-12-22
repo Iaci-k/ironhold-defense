@@ -248,6 +248,8 @@ function syncHud() {
   hudScrap.textContent = String(Math.floor(game.scrap));
   hudEnergy.textContent = String(Math.floor(game.energy));
   hudKills.textContent = String(game.kills);
+  const unitCount = document.getElementById('hud-unit-count');
+  if (unitCount) unitCount.textContent = String(game.units.filter((unit) => unit.hp > 0).length);
 
   const hp = Math.round(game.coreHp);
   hudCoreHp.textContent = `${hp} / ${game.coreMaxHp}`;
@@ -359,6 +361,11 @@ btnSendWave.addEventListener('click', () => game.sendWaveEarly());
 btnPause.addEventListener('click', () => game.togglePause());
 btnAutoWave.addEventListener('click', () => game.toggleAutoWave());
 btnResetCam.addEventListener('click', () => game.fitCameraToViewport());
+document.getElementById('btn-select-all-units').addEventListener('click', () => game.selectAllSquads());
+document.getElementById('btn-train-squad').addEventListener('click', () => {
+  game.recruitSquad();
+  syncHud();
+});
 btnMute.addEventListener('click', () => {
   sound.toggleMute();
   syncHud();
@@ -378,12 +385,16 @@ for (const mb of modeButtons) {
 let dragMoved = false;
 const activeTouches = new Map();
 let pinchState = null;
+let touchPanStart = null;
 
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 canvas.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'touch') {
     activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activeTouches.size === 1) {
+      touchPanStart = { x: e.clientX, y: e.clientY, camX: game.camera.x, camY: game.camera.y };
+    }
     if (activeTouches.size === 2) {
       const pts = Array.from(activeTouches.values());
       const cx = (pts[0].x + pts[1].x) / 2;
@@ -443,6 +454,16 @@ window.addEventListener('pointermove', (e) => {
       dragMoved = true;
       return;
     }
+    if (activeTouches.size === 1 && touchPanStart) {
+      const dx = e.clientX - touchPanStart.x;
+      const dy = e.clientY - touchPanStart.y;
+      if (Math.hypot(dx, dy) > 8) dragMoved = true;
+      if (dragMoved) {
+        game.camera.x = touchPanStart.camX - dx / game.camera.zoom;
+        game.camera.y = touchPanStart.camY - dy / game.camera.zoom;
+        game.clampCamera();
+      }
+    }
   }
 
   game.pointerScreen.x = e.clientX;
@@ -462,6 +483,7 @@ function handlePointerEnd(e) {
     const wasSingle = activeTouches.size === 1 && activeTouches.has(e.pointerId) && !pinchState;
     activeTouches.delete(e.pointerId);
     if (activeTouches.size < 2) pinchState = null;
+    if (activeTouches.size === 0) touchPanStart = null;
     if (wasSingle && !dragMoved && e.type === 'pointerup' && game.mode === 'playing') {
       game.pointerScreen.x = e.clientX;
       game.pointerScreen.y = e.clientY;
