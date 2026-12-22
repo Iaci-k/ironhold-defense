@@ -25,6 +25,7 @@ import {
 import { createMapData, bakeTerrainCanvas, createDecalCanvas, stampCrater } from './map.js';
 import { sound } from './audio.js';
 import { createRtsUnits, updateRtsUnits, handleRtsClick, recruitRtsSquad, selectAllRtsUnits } from './rts.js';
+import { isoDeltaToWorld, screenDeltaToWorld, worldToIso } from './isometric.js';
 
 let pixelVfxModule = null;
 let pixelVfxLoading = false;
@@ -178,15 +179,17 @@ export class Game {
   }
 
   fitCameraToViewport() {
-    const padX = 1.02;
-    const padY = 1.12; // slight margin for slim HUD bars
-    const zx = this.viewport.w / (WORLD_W * padX);
-    const zy = this.viewport.h / (WORLD_H * padY);
-    const fit = Math.max(0.55, Math.min(1.28, Math.min(zx, zy)));
-    this.camera.minZoom = Math.max(0.48, fit * 0.85);
+    // Fit the complete diamond-shaped battlefield, not the old rectangular map.
+    const isoWidth = (WORLD_W + WORLD_H) * Math.SQRT1_2;
+    const isoHeight = (WORLD_W + WORLD_H) * (Math.SQRT1_2 * 0.5);
+    const fit = Math.max(0.34, Math.min(1.18, Math.min(
+      this.viewport.w / (isoWidth * 1.06),
+      this.viewport.h / (isoHeight * 1.16)
+    )));
+    this.camera.minZoom = Math.max(0.32, fit * 0.78);
     this.camera.zoom = fit;
     this.camera.x = WORLD_W / 2;
-    this.camera.y = WORLD_H / 2 + 12 / fit;
+    this.camera.y = WORLD_H / 2;
     this.clampCamera();
   }
 
@@ -196,34 +199,27 @@ export class Game {
     if (this.mode === 'title') {
       this.fitCameraToViewport();
     } else {
-      const zx = this.viewport.w / (WORLD_W * 1.05);
-      const zy = this.viewport.h / (WORLD_H * 1.15);
-      this.camera.minZoom = Math.max(0.48, Math.min(zx, zy) * 0.88);
+      const isoWidth = (WORLD_W + WORLD_H) * Math.SQRT1_2;
+      const isoHeight = (WORLD_W + WORLD_H) * (Math.SQRT1_2 * 0.5);
+      const fit = Math.min(this.viewport.w / (isoWidth * 1.06), this.viewport.h / (isoHeight * 1.16));
+      this.camera.minZoom = Math.max(0.32, fit * 0.78);
       this.clampCamera();
     }
   }
 
   clampCamera() {
-    const halfW = this.viewport.w / (2 * this.camera.zoom);
-    const halfH = this.viewport.h / (2 * this.camera.zoom);
-    const margin = 120;
-    if (halfW * 2 >= WORLD_W + margin * 2) {
-      this.camera.x = WORLD_W / 2;
-    } else {
-      this.camera.x = Math.max(halfW - margin, Math.min(WORLD_W - halfW + margin, this.camera.x));
-    }
-    if (halfH * 2 >= WORLD_H + margin * 2) {
-      this.camera.y = WORLD_H / 2;
-    } else {
-      this.camera.y = Math.max(halfH - margin, Math.min(WORLD_H - halfH + margin, this.camera.y));
-    }
+    // Keep a generous pan margin; the diamond projection changes the visible world bounds.
+    const margin = 190;
+    this.camera.x = Math.max(-margin, Math.min(WORLD_W + margin, this.camera.x));
+    this.camera.y = Math.max(-margin, Math.min(WORLD_H + margin, this.camera.y));
   }
 
   screenToWorld(sx, sy) {
-    return {
-      x: (sx - this.viewport.w / 2) / this.camera.zoom + this.camera.x,
-      y: (sy - this.viewport.h / 2) / this.camera.zoom + this.camera.y,
-    };
+    const worldOffset = isoDeltaToWorld(
+      (sx - this.viewport.w / 2) / this.camera.zoom,
+      (sy - this.viewport.h / 2) / this.camera.zoom
+    );
+    return { x: this.camera.x + worldOffset.x, y: this.camera.y + worldOffset.y };
   }
 
   _computeGatePaths(dist) {
