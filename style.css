@@ -876,3 +876,52 @@ button {
     gap: 6px;
   }
 }
+
+
+/* Touch-first RTS squad command controls */
+.unit-command-dock {
+  position: fixed;
+  top: 76px;
+  left: 12px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: rgba(20, 27, 32, 0.92);
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(8px);
+}
+.unit-count-pill {
+  min-width: 62px;
+  padding: 8px 9px;
+  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.12);
+  color: #bae6fd;
+  font: 700 10px var(--font-mono);
+  text-align: center;
+}
+.unit-count-pill strong { margin-left: 4px; color: #fff; font-size: 13px; }
+.unit-command-btn {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid rgba(125, 211, 252, 0.35);
+  border-radius: 7px;
+  background: #263640;
+  color: #e0f2fe;
+  font: 600 12px var(--font-body);
+  touch-action: manipulation;
+}
+.unit-command-btn.recruit {
+  border-color: rgba(240, 165, 0, 0.55);
+  background: linear-gradient(180deg, #80580d, #60420c);
+  color: #ffedbd;
+}
+.unit-command-btn:active { transform: translateY(1px); filter: brightness(1.2); }
+@media (max-width: 680px) {
+  .unit-command-dock { top: 112px; left: 8px; gap: 4px; padding: 4px; }
+  .unit-command-btn { min-height: 38px; padding: 7px 9px; font-size: 11px; }
+  .unit-count-pill { min-width: 54px; padding: 7px 6px; }
+}
