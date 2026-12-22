@@ -12,6 +12,7 @@ import {
   ABILITIES,
 } from './config.js';
 import { traceGatePath } from './pathfinding.js';
+import { renderRtsUnits } from './rts.js';
 
 // Polyfill roundRect for iPadOS Safari < 16.0 and older WebViews
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
@@ -68,6 +69,9 @@ export function renderGame(ctx, game, width, height) {
   for (const s of game.structureList) {
     renderStructureBody(ctx, s, game.time, game.overchargeTimer > 0);
   }
+
+  // 7.5. Player-controlled RTS squads
+  renderRtsUnits(ctx, game);
 
   // 8. Ground enemies (sorted slightly by y for natural depth)
   const groundEnemies = [];
