@@ -7,6 +7,8 @@ class SoundEngine {
     this.muted = false;
     this.lastPlayed = new Map();
     this.noiseBuffer = null;
+    this.samples = Object.create(null);
+    this.samplesLoading = false;
   }
 
   unlock() {
@@ -15,6 +17,7 @@ class SoundEngine {
       if (!AC) return;
       this.ctx = new AC();
       this.noiseBuffer = this._createNoiseBuffer();
+      this._loadSamples();
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
@@ -46,8 +49,48 @@ class SoundEngine {
     return buf;
   }
 
+  _loadSamples() {
+    if (this.samplesLoading || !this.ctx) return;
+    this.samplesLoading = true;
+    const base = 'https://cdn.jsdelivr.net/gh/GeorgeQLe/assets-sfx-combat@main/assets/kenney/sci-fi-sounds/Audio';
+    const files = {
+      bullet: 'laserSmall_000.ogg',
+      cryo: 'laserRetro_001.ogg',
+      arc: 'laserSmall_002.ogg',
+      rail: 'laserLarge_001.ogg',
+      explosion: 'explosionCrunch_000.ogg',
+      heavyExplosion: 'lowFrequency_explosion_000.ogg',
+      metalHit: 'impactMetal_000.ogg',
+    };
+    for (const [key, file] of Object.entries(files)) {
+      fetch(`${base}/${file}`)
+        .then((response) => {
+          if (!response.ok) throw new Error('SFX unavailable');
+          return response.arrayBuffer();
+        })
+        .then((bytes) => this.ctx.decodeAudioData(bytes))
+        .then((buffer) => { this.samples[key] = buffer; })
+        .catch(() => {
+          // Procedural Web Audio sounds remain available when the optional CDN is offline.
+        });
+    }
+  }
+
+  _playSample(sample, throttleKey, minGapMs = 70, volume = 0.5) {
+    const buffer = this.samples[sample];
+    if (!buffer || !this._canPlay(throttleKey, minGapMs)) return false;
+    const source = this.ctx.createBufferSource();
+    const gain = this.ctx.createGain();
+    source.buffer = buffer;
+    gain.gain.value = volume;
+    source.connect(gain).connect(this.ctx.destination);
+    source.start();
+    return true;
+  }
+
   playShot(type) {
     if (type === 'bullet') {
+      if (this._playSample('bullet', 'bullet', 55, 0.28)) return;
       if (!this._canPlay('bullet', 55)) return;
       const t = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -62,6 +105,7 @@ class SoundEngine {
       osc.start(t);
       osc.stop(t + 0.065);
     } else if (type === 'cryo') {
+      if (this._playSample('cryo', 'cryo', 90, 0.3)) return;
       if (!this._canPlay('cryo', 90)) return;
       const t = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -88,6 +132,7 @@ class SoundEngine {
       osc.start(t);
       osc.stop(t + 0.25);
     } else if (type === 'arc') {
+      if (this._playSample('arc', 'arc', 75, 0.34)) return;
       if (!this._canPlay('arc', 75)) return;
       const t = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -104,6 +149,7 @@ class SoundEngine {
       osc.start(t);
       osc.stop(t + 0.11);
     } else if (type === 'rail') {
+      if (this._playSample('rail', 'rail', 140, 0.42)) return;
       if (!this._canPlay('rail', 140)) return;
       const t = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -140,6 +186,8 @@ class SoundEngine {
 
   playExplosion(size = 'small') {
     const gap = size === 'boss' ? 40 : size === 'large' ? 70 : 60;
+    const sample = size === 'small' ? 'explosion' : 'heavyExplosion';
+    if (this._playSample(sample, `exp_${size}`, gap, size === 'boss' ? 0.68 : 0.48)) return;
     if (!this._canPlay(`exp_${size}`, gap)) return;
     const t = this.ctx.currentTime;
     const vol = size === 'boss' ? 0.28 : size === 'large' ? 0.16 : 0.08;
