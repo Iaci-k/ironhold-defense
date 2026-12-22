@@ -524,6 +524,8 @@ export class Game {
       const key = `${tx},${ty}`;
       const existing = this.structures.get(key) || null;
       this.selectedStructure = existing;
+      this.selectedUnits = [];
+      for (const unit of this.units || []) unit.selected = false;
       this.onUiEvent('selection');
     } else {
       this.selectedStructure = null;
