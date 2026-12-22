@@ -1,0 +1,12 @@
+Sci-Fi Sounds (1.0)
+Created/distributed by Kenney (www.kenney.nl)
+Creation date: 11-10-2020
+
+License: Creative Commons Zero (CC0)
+http://creativecommons.org/publicdomain/zero/1.0/
+
+This content is free to use in personal, educational and commercial projects.
+Support by crediting Kenney or www.kenney.nl is appreciated but not mandatory.
+
+Original pack: https://kenney.nl/assets/sci-fi-sounds
+Audio mirror: https://github.com/GeorgeQLe/assets-sfx-combat
