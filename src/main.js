@@ -10,6 +10,7 @@ import {
 import { Game } from './game.js';
 import { renderGame, renderMinimap, renderStructureIcon } from './renderer.js';
 import { sound } from './audio.js';
+import { screenDeltaToWorld } from './isometric.js';
 
 const ABILITY_GLYPHS = {
   airstrike: '✈',
@@ -406,6 +407,7 @@ canvas.addEventListener('pointerdown', (e) => {
         cy,
         camX: game.camera.x,
         camY: game.camera.y,
+        anchorWorld: game.screenToWorld(cx, cy),
       };
       return;
     }
@@ -448,8 +450,9 @@ window.addEventListener('pointermove', (e) => {
         Math.min(game.camera.maxZoom, pinchState.zoom * (dist / pinchState.dist))
       );
       game.camera.zoom = nextZoom;
-      game.camera.x = pinchState.camX - (cx - pinchState.cx) / nextZoom;
-      game.camera.y = pinchState.camY - (cy - pinchState.cy) / nextZoom;
+      const offset = screenDeltaToWorld(cx - game.viewport.w / 2, cy - game.viewport.h / 2, nextZoom);
+      game.camera.x = pinchState.anchorWorld.x - offset.x;
+      game.camera.y = pinchState.anchorWorld.y - offset.y;
       game.clampCamera();
       dragMoved = true;
       return;
@@ -459,8 +462,9 @@ window.addEventListener('pointermove', (e) => {
       const dy = e.clientY - touchPanStart.y;
       if (Math.hypot(dx, dy) > 8) dragMoved = true;
       if (dragMoved) {
-        game.camera.x = touchPanStart.camX - dx / game.camera.zoom;
-        game.camera.y = touchPanStart.camY - dy / game.camera.zoom;
+        const shift = screenDeltaToWorld(dx, dy, game.camera.zoom);
+        game.camera.x = touchPanStart.camX - shift.x;
+        game.camera.y = touchPanStart.camY - shift.y;
         game.clampCamera();
       }
     }
@@ -472,8 +476,9 @@ window.addEventListener('pointermove', (e) => {
     const dx = e.clientX - game.panStart.x;
     const dy = e.clientY - game.panStart.y;
     if (Math.hypot(dx, dy) > 5) dragMoved = true;
-    game.camera.x = game.panStart.camX - dx / game.camera.zoom;
-    game.camera.y = game.panStart.camY - dy / game.camera.zoom;
+    const shift = screenDeltaToWorld(dx, dy, game.camera.zoom);
+    game.camera.x = game.panStart.camX - shift.x;
+    game.camera.y = game.panStart.camY - shift.y;
     game.clampCamera();
   }
 });
