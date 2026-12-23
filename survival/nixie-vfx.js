@@ -1,6 +1,4 @@
 import * as THREE from 'three';
-import { loadVfxExportBundle, parseVfxExportManifest } from 'nixie-fx/export';
-import { ThreeVfxRenderer } from 'nixie-fx/three';
 
 const VFX_ROOT = 'https://raw.githubusercontent.com/azakhary/nixie-fx/339c1eca1e3c414c133934dfbddc09ec192952a8/examples/threejs/public/vfx/';
 
@@ -17,6 +15,12 @@ async function fetchJson(path) {
  * emission surface so the effect reads as rising campfire embers in-world.
  */
 export async function createNixieVfx(scene, camera) {
+  // Load the optional VFX runtime lazily. If a CDN/import-map request fails
+  // (especially on mobile Safari), the main game remains fully playable.
+  const [{ loadVfxExportBundle, parseVfxExportManifest }, { ThreeVfxRenderer }] = await Promise.all([
+    import('nixie-fx/export'),
+    import('nixie-fx/three'),
+  ]);
   const rawManifest = await fetchJson('manifest.json');
   const manifest = parseVfxExportManifest(rawManifest);
   const effectsByPath = Object.fromEntries(await Promise.all(
@@ -31,7 +35,7 @@ export async function createNixieVfx(scene, camera) {
 
   // This sample is a one-shot burst. Remove its editor-authored initial burst
   // schedule because the game triggers each burst at an actual world event.
-  const effect = structuredClone(original);
+  const effect = JSON.parse(JSON.stringify(original));
   effect.timeline.duration = 120;
   effect.timeline.loop.enabled = false;
   for (const emitter of effect.emitters) {
