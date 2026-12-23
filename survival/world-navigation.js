@@ -19,7 +19,8 @@ export function createWorldNavigation({min=-92,max=92,cell=2.5}={}){
   function findPath(start,end,obstacles=[],radius=.55){
     const sx=index(start.x),sz=index(start.z),ex=index(end.x),ez=index(end.z);
     const blockedCells=new Set();
-    for(let z=0;z<size;z++)for(let x=0;x<size;x++)if(blocked(center(x),center(z),radius,obstacles))blockedCells.add(key(x,z));
+    // Rasterize only cells near each obstacle; avoids a full grid × obstacle scan on mobile.
+    for(const o of obstacles){const reach=(o.r||1)+radius+cell*.72;const x0=index(o.x-reach),x1=index(o.x+reach),z0=index(o.z-reach),z1=index(o.z+reach);for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){const dx=center(x)-o.x,dz=center(z)-o.z;if(dx*dx+dz*dz<reach*reach)blockedCells.add(key(x,z));}}
     const startKey=key(sx,sz),endKey=key(ex,ez);
     if(blockedCells.has(endKey))blockedCells.delete(endKey);
     if(blockedCells.has(startKey))blockedCells.delete(startKey);
