@@ -132,7 +132,8 @@ function addWorldAtmosphere(){
 addWorldAtmosphere();
 function attachZombieModel(enemy){
   if(!survivalAssets||enemy.modelAttached)return false;
-  const loaded=survivalAssets.create('zombie',{height:enemy.boss?2.7:2.16});
+  const modelKey=enemy.boss?'zombie':(enemy.variant==='skeleton'?'skeleton':enemy.variant==='slime'?'slime':'zombie');
+  const loaded=survivalAssets.create(modelKey,{height:enemy.boss?2.7:enemy.variant==='slime'?1.45:2.16});
   if(!loaded)return false;
   if(enemy.fallbackVisual){enemy.group.remove(enemy.fallbackVisual);enemy.fallbackVisual=null;}
   enemy.group.add(loaded.object);
@@ -166,7 +167,11 @@ function makeEnemy(x,z,boss=false){
   mesh(new THREE.SphereGeometry(.055,6,6),eyes,fallback,-.11,boss?2.02:1.57,.22);
   mesh(new THREE.SphereGeometry(.055,6,6),eyes,fallback,.11,boss?2.02:1.57,.22);
   g.add(fallback);
-  const e={group:g,hp:boss?90:36,maxHp:boss?90:36,speed:boss?1.25:1.65,damage:boss?13:7,attack:0,boss,fallbackVisual:fallback,modelAttached:false,mixer:null,ai:null};
+  const roll=Math.random();
+  const variant=boss?'zombie':roll<.2?'skeleton':roll<.36?'slime':'zombie';
+  const hp=boss?90:variant==='skeleton'?48:variant==='slime'?58:36;
+  const speed=boss?1.25:variant==='skeleton'?2.05:variant==='slime'?1.15:1.65;
+  const e={group:g,hp,maxHp:hp,speed,damage:boss?13:variant==='skeleton'?9:variant==='slime'?6:7,attack:0,boss,variant,fallbackVisual:fallback,modelAttached:false,mixer:null,ai:null};
   state.enemies.push(e);scene.add(g);
   if(survivalAssets)attachZombieModel(e);
   if(enemyAISystem)enemyAISystem.attach(e);
