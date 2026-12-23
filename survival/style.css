@@ -15,3 +15,38 @@
 @media(max-width:700px){.hud{left:6px;right:6px;top:max(5px,env(safe-area-inset-top));min-height:53px;padding:6px 7px;gap:7px}.brand{min-width:0;gap:5px}.brand-icon{width:29px;height:29px;font-size:10px}.brand b{font-size:11px}.brand small{font-size:6px}.meters{gap:5px}.meter{width:clamp(48px,15vw,85px)}.meter span{font-size:6px}.meter b{font-size:10px}.meter i{height:4px}.daybox{min-width:48px;padding-left:6px}.daybox b{font-size:8px}.daybox span{font-size:12px}.daybox small{font-size:6px}.icon-btn{width:27px;height:27px;font-size:10px}.quest{top:65px;left:7px;width:165px;padding:8px 9px}.quest small{font-size:7px}.quest b{font-size:10px}.quest span{font-size:8px}.inventory-strip{top:65px;right:7px;gap:6px;padding:6px 8px}.inventory-strip div{font-size:10px}.inventory-strip span{font-size:11px}.mobile-controls{left:10px;bottom:82px;gap:10px}.joystick{width:91px;height:91px}.stick{width:40px;height:40px}.touch-actions{gap:5px}.action{width:43px;height:48px;border-radius:10px}.action span{font-size:16px}.action small{font-size:7px}.bottom-bar{right:7px;bottom:max(7px,env(safe-area-inset-bottom));left:7px;justify-content:space-around;padding:4px}.bottom-bar button{min-width:0;flex:1;padding:4px 2px}.bottom-bar span{font-size:16px}.bottom-bar small{font-size:7px}.panel{padding:14px}.intro{padding:24px 18px}.intro p{font-size:10px}.feature-chips{margin:13px 0 17px}.primary{padding:12px}.target-tag{top:43%}}
 @media(min-width:701px) and (max-width:1000px) and (orientation:portrait){.brand{min-width:160px}.meters{gap:8px}.meter{width:92px}.mobile-controls{bottom:105px}.joystick{width:104px;height:104px}.bottom-bar{right:10px;bottom:10px}}
 @media(orientation:landscape) and (max-height:560px){.hud{min-height:48px}.quest{top:65px}.mobile-controls{bottom:70px}.joystick{width:78px;height:78px}.stick{width:36px;height:36px}.action{height:45px}.bottom-bar{bottom:5px}.bottom-bar button{min-width:46px}.inventory-strip{top:65px}}
+
+
+/* VISUAL PASS 02 — richer survival-world atmosphere */
+:root{--bg:#101713;--panel:rgba(13,21,19,.88);--line:rgba(211,224,190,.2);--text:#f5f1df;--muted:#b0b7a4;--lime:#d4f06b;--amber:#ffb45e;--red:#ff7568;--cyan:#76e3df}
+html,body,#app{background:#111b18}
+.shade{background:radial-gradient(ellipse at 50% 43%,transparent 27%,rgba(2,8,8,.16) 65%,rgba(1,5,8,.7) 100%),linear-gradient(180deg,rgba(5,12,17,.12),transparent 30%,rgba(5,10,8,.18))}
+.hud{background:linear-gradient(110deg,rgba(8,17,18,.9),rgba(25,32,23,.78));border-color:rgba(221,235,184,.26);box-shadow:0 12px 38px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.1)}
+.brand-icon{background:linear-gradient(145deg,rgba(213,241,105,.2),rgba(213,241,105,.02));box-shadow:0 0 22px rgba(206,232,105,.13),inset 0 0 14px rgba(206,232,105,.08);border-color:rgba(213,241,105,.8)}
+.brand b{text-shadow:0 2px 18px rgba(214,237,143,.2)}
+.meter i{height:7px;background:rgba(255,255,255,.13);box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+.meter em{box-shadow:0 0 12px currentColor}
+.meter.hp em{background:linear-gradient(90deg,#4ebd78,#a4ef8c);color:#76e29b}
+.meter.hunger em{background:linear-gradient(90deg,#db803c,#ffd078);color:#f6ae60}
+.meter.thirst em{background:linear-gradient(90deg,#318fae,#83e9e5);color:#6ad9e0}
+.quest,.inventory-strip{background:linear-gradient(145deg,rgba(14,24,21,.9),rgba(22,31,23,.78));border:1px solid rgba(220,231,190,.2);box-shadow:0 9px 30px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.07);backdrop-filter:blur(14px)}
+.quest{border-left:2px solid var(--lime)}
+.inventory-strip{gap:13px}
+.inventory-strip div{padding:1px 3px}
+.inventory-strip span{filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
+.joystick{background:radial-gradient(circle,rgba(198,231,143,.13),rgba(7,17,15,.32));border-color:rgba(226,241,196,.28);box-shadow:inset 0 0 24px rgba(0,0,0,.35),0 8px 25px rgba(0,0,0,.2)}
+.stick{background:linear-gradient(145deg,#e5f6a8,#7ca75d);box-shadow:0 0 18px rgba(203,238,123,.24),0 5px 20px rgba(0,0,0,.35)}
+.action{background:linear-gradient(145deg,rgba(30,43,34,.92),rgba(7,16,14,.92));box-shadow:0 8px 20px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.09)}
+.action.attack{background:linear-gradient(145deg,rgba(104,39,31,.9),rgba(33,13,14,.94));box-shadow:0 0 18px rgba(255,95,76,.13)}
+.bottom-bar{background:linear-gradient(110deg,rgba(8,17,18,.93),rgba(25,32,23,.9));border:1px solid rgba(220,231,190,.22);box-shadow:0 12px 35px rgba(0,0,0,.4),inset 0 1px rgba(255,255,255,.08)}
+.bottom-bar button{transition:background .18s,transform .18s}
+.bottom-bar button:active{background:rgba(212,240,107,.18);transform:translateY(-2px)}
+.bottom-bar span{filter:drop-shadow(0 0 7px rgba(212,240,107,.24))}
+.glass{border-color:rgba(220,231,190,.22);box-shadow:0 18px 55px rgba(0,0,0,.4),inset 0 1px rgba(255,255,255,.08)}
+.intro{background:radial-gradient(ellipse at 50% 0%,rgba(168,203,100,.13),transparent 55%),linear-gradient(145deg,rgba(14,27,24,.95),rgba(5,13,14,.94));border-color:rgba(212,240,107,.28)}
+.intro h1{text-shadow:0 8px 42px rgba(0,0,0,.7),0 0 36px rgba(178,213,104,.12)}
+.intro h1 span{color:#d4f06b;text-shadow:0 0 25px rgba(212,240,107,.22)}
+.feature-chips span{background:rgba(255,255,255,.035);border-color:rgba(220,231,190,.18)}
+.primary{background:linear-gradient(115deg,#e0f38a,#9cc96c);box-shadow:0 8px 28px rgba(163,209,93,.24),inset 0 1px rgba(255,255,255,.6)}
+.toast{background:rgba(10,20,17,.96);box-shadow:0 10px 35px rgba(0,0,0,.35),0 0 22px rgba(212,240,107,.08)}
+@media(max-width:700px){.meter i{height:5px}.inventory-strip{gap:7px}}
