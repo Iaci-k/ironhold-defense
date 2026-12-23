@@ -1,75 +1,48 @@
-// PixelFX integration for IRONHOLD: keep effects local to each impact and draw them over the tactical world.
-import { createFrame, clearFrame, composite, createFx } from 'https://esm.sh/pixelfx@0.3.1';
+// PixelFX upstream (MIT), pinned to the same revision as the asset backup.
+// https://github.com/bayshier/pixelfx-zh
+import { createFrame, clearFrame, composite, createFx } from 'https://cdn.jsdelivr.net/gh/bayshier/pixelfx-zh@836f545ed8946fffc6b911ff645cad5bd8c372aa/src/core/index.js';
+import * as smallExplosion from 'https://cdn.jsdelivr.net/gh/bayshier/pixelfx-zh@836f545ed8946fffc6b911ff645cad5bd8c372aa/src/fx/explosions/small-explosion.js';
+import * as bigExplosion from 'https://cdn.jsdelivr.net/gh/bayshier/pixelfx-zh@836f545ed8946fffc6b911ff645cad5bd8c372aa/src/fx/explosions/big-explosion.js';
+import * as bulletImpact from 'https://cdn.jsdelivr.net/gh/bayshier/pixelfx-zh@836f545ed8946fffc6b911ff645cad5bd8c372aa/src/fx/impacts/bullet-impact.js';
+import * as groundSlam from 'https://cdn.jsdelivr.net/gh/bayshier/pixelfx-zh@836f545ed8946fffc6b911ff645cad5bd8c372aa/src/fx/impacts/ground-slam.js';
+import * as iceSpikes from 'https://cdn.jsdelivr.net/gh/bayshier/pixelfx-zh@836f545ed8946fffc6b911ff645cad5bd8c372aa/src/fx/ice/ice-spikes.js';
+import * as zapHit from 'https://cdn.jsdelivr.net/gh/bayshier/pixelfx-zh@836f545ed8946fffc6b911ff645cad5bd8c372aa/src/fx/lightning/zap-hit.js';
 
-import * as smallExplosion from 'https://esm.sh/pixelfx@0.3.1/fx/explosions/small-explosion';
-import * as bigExplosion from 'https://esm.sh/pixelfx@0.3.1/fx/explosions/big-explosion';
-import * as bulletImpact from 'https://esm.sh/pixelfx@0.3.1/fx/impacts/bullet-impact';
-import * as groundSlam from 'https://esm.sh/pixelfx@0.3.1/fx/impacts/ground-slam';
-import * as iceSpikes from 'https://esm.sh/pixelfx@0.3.1/fx/ice/ice-spikes';
-import * as zapHit from 'https://esm.sh/pixelfx@0.3.1/fx/lightning/zap-hit';
-
-const EFFECTS = {
-  smallExplosion,
-  bigExplosion,
-  bulletImpact,
-  groundSlam,
-  iceSpikes,
-  zapHit,
-};
-const MAX_ACTIVE_EFFECTS = 10;
-
+const EFFECTS = { smallExplosion, bigExplosion, bulletImpact, groundSlam, iceSpikes, zapHit };
+const MAX_ACTIVE = 6;
+const SCALE = 2;
 export function spawnPixelFx(game, id, x, y, options = {}) {
-  const module = EFFECTS[id];
-  if (!module || !module.meta) return;
-
-  const [width, height] = module.meta.size;
-  const [originX, originY] = module.meta.origin;
-  const frameX = Math.round(x - originX);
-  const frameY = Math.round(y - originY);
-  const frame = createFrame(width, height, frameX, frameY);
-  const fx = createFx(module, { ...options, x, y });
+  const mod = EFFECTS[id];
+  if (!mod?.meta || !Number.isFinite(x) || !Number.isFinite(y)) return;
+  const [w,h] = mod.meta.size, [ox,oy] = mod.meta.origin;
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext('2d', { alpha: true });
+  canvas.width=w; canvas.height=h;
+  const context=canvas.getContext('2d',{alpha:true});
   if (!context) return;
-  context.imageSmoothingEnabled = false;
-
-  const image = context.createImageData(width, height);
+  const frame=createFrame(w,h,ox,oy);
+  const fx=createFx(mod,{...options,x:ox,y:oy});
+  const image=context.createImageData(w,h);
   game.pixelEffects ??= [];
-  game.pixelEffects.push({
-    fx,
-    frame,
-    canvas,
-    context,
-    image,
-    x: frameX,
-    y: frameY,
-  });
-
-  // Keep combat readable on iPad: old one-shots are discarded before the list grows without bound.
-  while (game.pixelEffects.length > MAX_ACTIVE_EFFECTS) game.pixelEffects.shift();
+  game.pixelEffects.push({fx,frame,canvas,context,image,x,y,ox,oy,w,h});
+  while(game.pixelEffects.length>MAX_ACTIVE) game.pixelEffects.shift();
 }
-
-export function updatePixelFx(game, dt) {
-  if (!game.pixelEffects?.length) return;
-  for (let i = game.pixelEffects.length - 1; i >= 0; i--) {
-    const item = game.pixelEffects[i];
-    item.fx.update(dt);
+export function updatePixelFx(game,dt) {
+  if (!game.pixelEffects) return;
+  for(let i=game.pixelEffects.length-1;i>=0;i--){
+    const item=game.pixelEffects[i];
+    item.fx.update(Math.min(dt,.05));
+    if(item.fx.done()){game.pixelEffects.splice(i,1);continue;}
     clearFrame(item.frame);
     item.fx.draw(item.frame);
-    composite(item.frame, item.image.data, null);
-    item.context.putImageData(item.image, 0, 0);
-    if (item.fx.done()) game.pixelEffects.splice(i, 1);
+    composite(item.frame,item.image.data,null);
+    item.context.putImageData(item.image,0,0);
   }
 }
-
-export function renderPixelFx(ctx, game) {
-  if (!game.pixelEffects?.length) return;
-  ctx.save();
-  ctx.imageSmoothingEnabled = false;
-  for (const item of game.pixelEffects) {
-    ctx.drawImage(item.canvas, item.x, item.y);
+export function renderPixelFx(ctx,game){
+  if(!game.pixelEffects?.length)return;
+  ctx.save();ctx.imageSmoothingEnabled=false;
+  for(const item of game.pixelEffects){
+    ctx.drawImage(item.canvas,item.x-item.ox*SCALE,item.y-item.oy*SCALE,item.w*SCALE,item.h*SCALE);
   }
   ctx.restore();
 }
