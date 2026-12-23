@@ -76,6 +76,56 @@ const markGeo=new THREE.BoxGeometry(.13,.018,1.15);
 for(let z=-19;z<=19;z+=2.6){if(Math.abs(z)<6)continue;const m=new THREE.Mesh(markGeo,mats.sand);m.position.set(0,-.055,z);terrainDetails.add(m)}
 const beaconGeo=new THREE.CylinderGeometry(.12,.2,.28,6);
 for(const x of [-3.3,3.3])for(let z=-18;z<=18;z+=4.5){if(Math.abs(z)<5)continue;const base=new THREE.Mesh(beaconGeo,mats.steel2);base.position.set(x,.05,z);terrainDetails.add(base);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.1,6,4),mats.cyan);lamp.position.set(x,.23,z);terrainDetails.add(lamp)}
+// Industrial world pass: modular command-core armor, power infrastructure and
+// perimeter service props. Static meshes only; no additional lights or shadows.
+const industrial=new THREE.Group();scene.add(industrial);
+const hazard=mat(0xd6a344,.75,.2), panel=mat(0x485c60,.72,.35);
+const shadowMat=new THREE.MeshBasicMaterial({color:0x182026,transparent:true,opacity:.26,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+const shadowGeo=new THREE.CircleGeometry(1,16);
+function contact(parent,x,z,sx,sz,y=-.065){
+ const m=new THREE.Mesh(shadowGeo,shadowMat);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.scale.set(sx,sz,1);parent.add(m);
+}
+// Four armored faces with recessed vents and warning stripes.
+for(let i=0;i<4;i++){
+ const face=new THREE.Group();core.add(face);face.rotation.y=i*Math.PI/2;
+ box(face,2.8,1.45,.14,mats.dark,0,2,1.89);
+ box(face,2.55,.12,.2,hazard,0,2.76,1.94);
+ for(let j=0;j<5;j++)box(face,2.15,.09,.2,panel,0,1.48+j*.23,2);
+ for(const x of [-1.55,1.55])box(face,.22,1.9,.28,mats.steel2,x,1.95,1.92);
+ for(let j=0;j<4;j++){const stripe=box(face,.18,.08,.24,mats.dark,-.9+j*.55,2.78,2.04);stripe.rotation.z=-.45}
+}
+contact(industrial,0,0,5.9,5.9,-.12);
+function generator(x,z,angle){
+ const g=new THREE.Group();industrial.add(g);g.position.set(x,0,z);g.rotation.y=angle;
+ contact(g,0,0,2.15,1.65);
+ box(g,3.3,.25,2.4,mats.dark,0,.05,0);
+ box(g,2.8,1.35,1.9,panel,0,.85,0);
+ box(g,2.95,.16,2.05,mats.steel2,0,1.58,0);
+ for(let j=0;j<6;j++)box(g,.12,.7,.1,mats.dark,-1+j*.4,.9,1);
+ for(const xx of [-1.1,1.1])box(g,.18,.15,2.1,hazard,xx,1.68,0);
+ cylinder(g,.34,.42,.7,mats.steel,0,1.95,0,8);
+ cylinder(g,.27,.27,.12,mats.cyan,0,2.33,0,8);
+}
+generator(-21,-7,Math.PI/2);generator(21,7,Math.PI/2);
+function cargo(x,z,angle){
+ const g=new THREE.Group();industrial.add(g);g.position.set(x,0,z);g.rotation.y=angle;
+ contact(g,0,0,1.8,1.3);
+ box(g,2.7,1.45,1.8,mats.olive,0,.75,0);
+ for(const xx of [-1.15,1.15]){box(g,.2,1.55,1.9,mats.steel2,xx,.78,0)}
+ for(let j=0;j<4;j++)box(g,.1,1.1,.08,panel,-.75+j*.5,.75,.93);
+ box(g,.65,.12,.1,hazard,0,1.1,.97);
+}
+cargo(-20,12,.2);cargo(20,-12,-.2);
+// Industrial utility poles along the outer edge, away from build areas.
+for(const x of [-23,23])for(const z of [-15,15]){
+ const g=new THREE.Group();industrial.add(g);g.position.set(x,0,z);
+ contact(g,0,0,.8,.8);
+ cylinder(g,.42,.65,.35,mats.dark,0,.15,0,8);
+ cylinder(g,.12,.2,3.8,mats.steel,0,1.95,0,8);
+ box(g,1.5,.18,.3,mats.steel2,0,3.65,0);
+ box(g,.8,.12,.35,mats.cyan,0,3.52,0);
+}
+
 // Tactical objects.
 const structures=[];const enemies=[];const bullets=[];const particles=[];const units=[];
 const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2();
