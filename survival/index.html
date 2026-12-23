@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#09120f">
+<meta name="description" content="LAST FRONTIER: APOCALYPSE — open-world 3D survival adventure">
+<title>LAST FRONTIER — APOCALYPSE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="app">
+  <div id="world"></div>
+  <canvas id="fx-layer"></canvas>
+  <div class="shade"></div>
+  <header class="hud">
+    <div class="brand"><span class="brand-icon">LF</span><div><b>LAST FRONTIER</b><small>APOCALYPSE / SURVIVAL</small></div></div>
+    <div class="meters">
+      <div class="meter hp"><span>HP</span><b id="hpText">100</b><i><em id="hpBar"></em></i></div>
+      <div class="meter hunger"><span>HUNGER</span><b id="hungerText">100</b><i><em id="hungerBar"></em></i></div>
+      <div class="meter thirst"><span>THIRST</span><b id="thirstText">100</b><i><em id="thirstBar"></em></i></div>
+    </div>
+    <div class="daybox"><b id="dayText">DAY 01</b><span id="clockText">08:00</span><small id="weatherText">CLEAR</small></div>
+    <button id="pauseBtn" class="icon-btn" aria-label="หยุดเกม">Ⅱ</button>
+  </header>
+  <div class="quest glass"><small>FIELD OBJECTIVE</small><b id="questTitle">ตั้งแคมป์แห่งแรก</b><span id="questDesc">เก็บไม้ 5 ชิ้น และหิน 3 ก้อน</span><div class="quest-track"><i id="questBar"></i></div></div>
+  <div class="toast" id="toast"></div>
+  <div class="target-tag" id="targetTag">แตะทรัพยากรเพื่อเลือก</div>
+  <div class="inventory-strip glass">
+    <div><span>🪵</span><b id="woodCount">0</b></div><div><span>🪨</span><b id="stoneCount">0</b></div><div><span>⚙️</span><b id="scrapCount">0</b></div><div><span>💎</span><b id="crystalCount">0</b></div>
+  </div>
+  <div class="mobile-controls">
+    <div class="joystick" id="joystick"><div class="stick" id="stick"></div></div>
+    <div class="touch-actions">
+      <button id="attackBtn" class="action attack"><span>⚔</span><small>โจมตี</small></button>
+      <button id="gatherBtn" class="action"><span>✚</span><small>เก็บของ</small></button>
+      <button id="interactBtn" class="action"><span>⌂</span><small>สร้าง</small></button>
+    </div>
+  </div>
+  <nav class="bottom-bar glass">
+    <button id="inventoryBtn"><span>▦</span><small>กระเป๋า</small></button>
+    <button id="craftBtn"><span>⚒</span><small>คราฟต์</small></button>
+    <button id="buildBtn"><span>⌂</span><small>สิ่งปลูกสร้าง</small></button>
+    <button id="foodBtn"><span>🍓</span><small>กิน</small></button>
+    <button id="waterBtn"><span>💧</span><small>ดื่ม</small></button>
+    <button id="saveBtn"><span>▣</span><small>บันทึก</small></button>
+  </nav>
+  <div class="panel-backdrop hidden" id="panelBackdrop">
+    <section class="panel glass" id="panel">
+      <div class="panel-head"><div><small id="panelKicker">SURVIVAL SYSTEM</small><h2 id="panelTitle">กระเป๋าสัมภาระ</h2></div><button id="closePanel">×</button></div>
+      <div id="panelContent"></div>
+    </section>
+  </div>
+  <div class="overlay" id="startScreen">
+    <div class="intro glass">
+      <div class="overline"><i></i> HUMANITY HAS ONE LAST CHANCE</div>
+      <h1>LAST<br><span>FRONTIER</span></h1>
+      <p class="subtitle">APOCALYPSE / OPEN WORLD SURVIVAL</p>
+      <p>โลกพังทลายหลังเหตุการณ์จากฟากฟ้า<br>ออกสำรวจ เก็บทรัพยากร สร้างที่พัก และเอาชีวิตรอดจากค่ำคืน</p>
+      <div class="feature-chips"><span>OPEN WORLD</span><span>3D ISOMETRIC</span><span>DAY / NIGHT</span><span>CRAFT & BUILD</span></div>
+      <button id="startBtn" class="primary">เริ่มเอาชีวิตรอด <b>ENTER THE WILD →</b></button>
+      <small>ควบคุมด้วยจอยสติ๊กบนจอ หรือ WASD / ลูกศรบนคีย์บอร์ด</small>
+    </div>
+  </div>
+  <div class="overlay hidden" id="deadScreen">
+    <div class="intro glass"><div class="overline danger">SIGNAL LOST</div><h1>YOU<br><span>FELL</span></h1><p id="deathText">การเดินทางสิ้นสุดลงแล้ว</p><button id="restartBtn" class="primary">เริ่มการเดินทางใหม่ ↻</button></div>
+  </div>
+  <div class="paused hidden" id="pauseScreen"><div class="pause-card glass"><small>FIELD SYSTEM</small><h2>พักการเดินทาง</h2><button id="resumeBtn" class="primary">กลับเข้าสู่โลก</button><button id="saveExitBtn" class="ghost">บันทึกและกลับหน้าเริ่ม</button></div></div>
+</div>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
