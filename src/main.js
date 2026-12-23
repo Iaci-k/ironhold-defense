@@ -7,12 +7,12 @@ const pixelCanvas = $('pixel-fx');
 const pixelCtx = pixelCanvas.getContext('2d');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x101a20);
-scene.fog = new THREE.FogExp2(0x101a20, 0.012);
+scene.fog = new THREE.FogExp2(0x101a20, 0.008);
 const camera = new THREE.OrthographicCamera(-24,24,15,-15,.1,180);
 const cameraTarget = new THREE.Vector3(0,0,0);
 camera.position.set(32,34,38); camera.lookAt(cameraTarget);
 const renderer = new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'low-power'});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -26,8 +26,8 @@ const rim = new THREE.DirectionalLight(0x50cce2,1.15); rim.position.set(20,18,-2
 
 const mat=(color,roughness=.82,metalness=.08)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const mats={ground:mat(0x77745e),sand:mat(0xb5a078),dark:mat(0x25343a,.65,.45),steel:mat(0x586b70,.46,.65),steel2:mat(0x34464c,.58,.5),olive:mat(0x687456,.9,.12),enemy:mat(0x9b3e31,.58,.3),enemyDark:mat(0x4c2825,.65,.4),gold:mat(0xd99a38,.4,.55),cyan:new THREE.MeshStandardMaterial({color:0x4edce9,emissive:0x1b9eaf,emissiveIntensity:1.5,roughness:.3}),red:new THREE.MeshStandardMaterial({color:0xff554d,emissive:0xb51e1e,emissiveIntensity:1.3}),green:new THREE.MeshStandardMaterial({color:0x7bdb9b,emissive:0x1c693a,emissiveIntensity:.6})};
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(52,42),mats.ground);ground.rotation.x=-Math.PI/2;ground.position.y=-.18;scene.add(ground);
-const grid=new THREE.GridHelper(52,26,0x9caa8a,0x8d967c);grid.position.y=-.12;grid.material.transparent=true;grid.material.opacity=.16;scene.add(grid);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(58,48),mats.ground);ground.rotation.x=-Math.PI/2;ground.position.y=-.18;scene.add(ground);
+const grid=new THREE.GridHelper(52,26,0x9caa8a,0x8d967c);grid.position.y=-.12;grid.material.transparent=true;grid.material.opacity=.075;scene.add(grid);
 const arena=new THREE.Group();scene.add(arena);
 function box(parent,w,h,d,material,x=0,y=0,z=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);parent.add(m);return m}
 function cylinder(parent,r1,r2,h,material,x=0,y=0,z=0,seg=8){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),material);m.position.set(x,y,z);parent.add(m);return m}
@@ -52,20 +52,8 @@ function makeCheckpoint(){const g=new THREE.Group();arena.add(g);for(const x of 
 makeCheckpoint();
 function makeVehicle(x,z,scale=1){const g=new THREE.Group();arena.add(g);box(g,2.9,.7,4.2,mats.olive,0,.9,0);box(g,2.1,.8,2.3,mats.steel2,0,1.5,-.2);const turret=cylinder(g,.85,.95,.35,mats.dark,0,2,0,8);const barrel=box(g,.22,.24,2.4,mats.steel,0,2.15,-1.35);g.position.set(x,0,z);g.scale.setScalar(scale);return g}
 makeVehicle(-14,14,1.15);makeVehicle(14,-13,.8);
-// Mint CC0 cut-outs, used as authored scene props around the perimeter (the source repo supplied transparent PNG renders).
-const mintProps=[
- ['concrete-bunker',-18,-7,6],['army-base',18,7,6],['military-checkpoint',-18,8,5],
- ['sandbag-wall-barricade',18,-8,5],['low-poly-tank',-11,16,4.5],['low-poly-army-truck',11,-16,4.5],
- ['attack-helicopter',-10,-15,5],['military-surveillance-drone',10,15,3.8]
-];
-const textureLoader=new THREE.TextureLoader();
-for(const [slug,x,z,size] of mintProps){
- textureLoader.load('https://mint.gg/free-3d-models/png/'+slug+'.png?v=2026-12-18',tex=>{
-  tex.colorSpace=THREE.SRGBColorSpace;const aspect=tex.image.width/tex.image.height;
-  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(size*aspect,size),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
-  mesh.position.set(x,size*.48,z);mesh.userData.billboard=true;scene.add(mesh);
- },undefined,()=>{});
-}
+// Scene dressing uses native Three.js meshes only. Flat PNG cut-outs were removed
+// because their camera-facing planes looked like floating cardboard in this 3D scene.
 // Tactical objects.
 const structures=[];const enemies=[];const bullets=[];const particles=[];const units=[];
 const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2();
