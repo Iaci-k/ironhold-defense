@@ -19,7 +19,10 @@ const ASSETS = {
 };
 
 export async function createSurvivalAssetPack() {
-  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  const [{ GLTFLoader }, { clone: cloneSkinnedScene }] = await Promise.all([
+    import('three/addons/loaders/GLTFLoader.js'),
+    import('three/addons/utils/SkeletonUtils.js')
+  ]);
   const loader = new GLTFLoader();
   const loaded = new Map();
   const failures = [];
@@ -38,7 +41,7 @@ export async function createSurvivalAssetPack() {
   function create(key, options = {}) {
     const source = loaded.get(key);
     if (!source) return null;
-    const object = source.scene.clone(true);
+    const object = cloneSkinnedScene(source.scene);
     const { x = 0, y = 0, z = 0, rotation = 0, scale = 1, height } = options;
 
     if (height) {
