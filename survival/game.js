@@ -64,7 +64,7 @@ const legR=mesh(new THREE.CapsuleGeometry(.16,.48,3,6),bootMat,player,.19,.48,0)
 const tool=mesh(new THREE.BoxGeometry(.09,.68,.1),mat(0x8d9b91,.4,.7),player,.57,1.08,.1);tool.rotation.z=-.28;
 const playerRing=mesh(new THREE.TorusGeometry(.7,.035,5,24),new THREE.MeshBasicMaterial({color:0xb6e477,transparent:true,opacity:.65}),player,0,.04,0);playerRing.rotation.x=Math.PI/2;
 let survivalAssets=null, enemyAISystem=null, audioDirector=null, visualPipeline=null;
-let playerAvatar=null, playerAvatarMixer=null;
+let playerAvatar=null, playerAvatarMixer=null, playerActions={}, playerAnimName='';
 import('./ambient-audio.js').then(m=>{audioDirector=m.createAmbientAudio();}).catch(error=>console.warn('Audio module unavailable.',error));
 import('./enemy-ai.js').then(m=>m.createEnemyAISystem()).then(api=>{enemyAISystem=api;for(const enemy of state.enemies)enemyAISystem.attach(enemy);console.info('[Survival AI]',api.engine);}).catch(error=>console.warn('Enemy AI fallback active.',error));
 import('./asset-library.js').then(m=>m.createSurvivalAssetPack()).then(pack=>{
@@ -78,8 +78,9 @@ import('./asset-library.js').then(m=>m.createSurvivalAssetPack()).then(pack=>{
     const clips=avatar.animations||[];
     if(clips.length){
       playerAvatarMixer=new THREE.AnimationMixer(playerAvatar);
-      const clip=clips.find(item=>/walk|run|idle/i.test(item.name))||clips[0];
-      playerAvatarMixer.clipAction(clip).play();
+      for(const clip of clips)playerActions[clip.name.toLowerCase()]=playerAvatarMixer.clipAction(clip);
+      const idle=playerActions.idle||playerActions.walk||Object.values(playerActions)[0];
+      if(idle){idle.play();playerAnimName=idle===playerActions.idle?'idle':'walk';}
     }
   }
   for(const enemy of state.enemies)attachZombieModel(enemy);
@@ -137,12 +138,24 @@ function attachZombieModel(enemy){
   enemy.group.add(loaded.object);
   if(loaded.animations&&loaded.animations.length){
     enemy.mixer=new THREE.AnimationMixer(loaded.object);
-    const clip=loaded.animations.find(item=>/walk|run|idle/i.test(item.name))||loaded.animations[0];
-    enemy.mixer.clipAction(clip).play();
+    enemy.actions={};
+    for(const clip of loaded.animations)enemy.actions[clip.name.toLowerCase()]=enemy.mixer.clipAction(clip);
+    const idle=enemy.actions.idle||enemy.actions.walk||Object.values(enemy.actions)[0];
+    if(idle){idle.play();enemy.animationState=idle===enemy.actions.idle?'idle':'walk';}
   }
   enemy.modelAttached=true;
   if(enemy.boss)loaded.object.scale.multiplyScalar(1.08);
   return true;
+}
+function setEnemyAnimation(enemy,stateName){
+  if(!enemy.actions)return;
+  const desired=stateName==='attack'?'attack-melee-right':stateName==='chase'?'walk':'idle';
+  const next=enemy.actions[desired]||enemy.actions.walk||enemy.actions.idle;
+  if(!next||enemy.animationState===desired)return;
+  const current=enemy.actions[enemy.animationState];
+  if(current)current.fadeOut(.16);
+  next.reset().fadeIn(.16).play();
+  enemy.animationState=desired;
 }
 function makeEnemy(x,z,boss=false){
   const g=new THREE.Group();g.position.set(x,0,z);
@@ -240,7 +253,19 @@ $('saveExitBtn').onclick=()=>{save();resume();state.started=false;$('startScreen
 $('pauseBtn').addEventListener('dblclick',resume);
 let lastFrame=0;
 function updateDay(dt){state.dayTime+=dt/150;if(state.dayTime>=1){state.dayTime-=1;state.day++;}const t=state.dayTime;const daylight=clamp((Math.sin(t*Math.PI*2-Math.PI/2)+.12)*.62+.34,0,1);sun.intensity=.16+daylight*2.25;moon.intensity=(1-daylight)*.65;ambient.intensity=.45+daylight*1.1;const night=daylight<.23;audioDirector?.update(night,state.weather);const sky=new THREE.Color().lerpColors(new THREE.Color(0x101b2b),new THREE.Color(0x9db89a),daylight);scene.background=sky;scene.fog.color.copy(sky);scene.fog.density=night?.009:.0065;sunDisk.material.opacity=daylight*.5;$('dayText').textContent='DAY '+String(state.day).padStart(2,'0');const mins=Math.floor(t*24*60),hh=String(Math.floor(mins/60)).padStart(2,'0'),mm=String(mins%60).padStart(2,'0');$('clockText').textContent=hh+':'+mm;$('weatherText').textContent=state.weather;if(night){state.enemyTimer-=dt;if(state.enemyTimer<=0){state.enemyTimer=rand(13,20);const a=rand(0,Math.PI*2),r=rand(22,34);makeEnemy(player.position.x+Math.cos(a)*r,player.position.z+Math.sin(a)*r,state.day%4===0&&Math.random()<.18);toast('ตรวจพบสิ่งมีชีวิตในความมืด');}}else state.enemyTimer=Math.max(state.enemyTimer,4);state.weatherTimer+=dt;if(state.weatherTimer>55){state.weatherTimer=0;state.weather=Math.random()<.35?'ACID MIST':Math.random()<.55?'RAIN':'CLEAR';$('weatherText').textContent=state.weather;}}
-function updatePlayer(dt){if(playerAvatarMixer)playerAvatarMixer.update(dt);if(playerAvatar){playerAvatar.position.y=Math.sin(state.time*12)*0.045;}let ix=(state.keys.d||state.keys.arrowright?1:0)-(state.keys.a||state.keys.arrowleft?1:0)+state.joystick.x;let iz=(state.keys.s||state.keys.arrowdown?1:0)-(state.keys.w||state.keys.arrowup?1:0)+state.joystick.y;if(state.target&&!state.joystick.active&&Math.abs(ix)+Math.abs(iz)<.1){const dx=state.target.x-player.position.x,dz=state.target.z-player.position.z,len=Math.hypot(dx,dz);if(len>.9){ix=dx/len;iz=dz/len;}else if(state.target.node){state.selectedNode=state.target.node;state.target=null;gather();}else state.target=null;}const len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len;}const moving=len>.08;if(moving){const speed=state.shelter?4.7:5.2;player.position.x+=ix*speed*dt;player.position.z+=iz*speed*dt;player.rotation.y=Math.atan2(ix,iz);const bob=Math.sin(state.time*12)*.055;torso.position.y=1.25+bob;chest.position.y=1.35+bob;armL.rotation.x=Math.sin(state.time*12)*.65;armR.rotation.x=-Math.sin(state.time*12)*.65;legL.rotation.x=-Math.sin(state.time*12)*.65;legR.rotation.x=Math.sin(state.time*12)*.65;}else{torso.position.y=1.25+Math.sin(state.time*2)*.015;chest.position.y=1.35+Math.sin(state.time*2)*.015;armL.rotation.x*=.85;armR.rotation.x*=.85;legL.rotation.x*=.85;legR.rotation.x*=.85;}player.position.x=clamp(player.position.x,-91,91);player.position.z=clamp(player.position.z,-91,91);tool.rotation.x=THREE.MathUtils.damp(tool.rotation.x,0,10,dt);if(state.attackCd>0)state.attackCd-=dt;if(state.gatherCd>0)state.gatherCd-=dt;cameraTarget.lerp(new THREE.Vector3(player.position.x+cameraPan.x,0,player.position.z+cameraPan.z),1-Math.exp(-dt*2.5));const off=new THREE.Vector3(26,34,26);camera.position.lerp(cameraTarget.clone().add(off),1-Math.exp(-dt*3));camera.lookAt(cameraTarget.x,0,cameraTarget.z);}
+function updatePlayer(dt){if(playerAvatar){playerAvatar.position.y=Math.sin(state.time*12)*0.045;}let ix=(state.keys.d||state.keys.arrowright?1:0)-(state.keys.a||state.keys.arrowleft?1:0)+state.joystick.x;let iz=(state.keys.s||state.keys.arrowdown?1:0)-(state.keys.w||state.keys.arrowup?1:0)+state.joystick.y;if(state.target&&!state.joystick.active&&Math.abs(ix)+Math.abs(iz)<.1){const dx=state.target.x-player.position.x,dz=state.target.z-player.position.z,len=Math.hypot(dx,dz);if(len>.9){ix=dx/len;iz=dz/len;}else if(state.target.node){state.selectedNode=state.target.node;state.target=null;gather();}else state.target=null;}const len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len;}const moving=len>.08;
+if(playerAvatarMixer){
+  const desired=moving?'run':'idle';
+  const action=playerActions[desired]||(moving?playerActions.walk:playerActions.idle);
+  if(action&&playerAnimName!==desired){
+    const current=playerActions[playerAnimName];
+    if(current)current.fadeOut(.18);
+    action.reset().fadeIn(.18).play();
+    playerAnimName=desired;
+  }
+  playerAvatarMixer.update(dt);
+}
+if(moving){const speed=state.shelter?4.7:5.2;player.position.x+=ix*speed*dt;player.position.z+=iz*speed*dt;player.rotation.y=Math.atan2(ix,iz);const bob=Math.sin(state.time*12)*.055;torso.position.y=1.25+bob;chest.position.y=1.35+bob;armL.rotation.x=Math.sin(state.time*12)*.65;armR.rotation.x=-Math.sin(state.time*12)*.65;legL.rotation.x=-Math.sin(state.time*12)*.65;legR.rotation.x=Math.sin(state.time*12)*.65;}else{torso.position.y=1.25+Math.sin(state.time*2)*.015;chest.position.y=1.35+Math.sin(state.time*2)*.015;armL.rotation.x*=.85;armR.rotation.x*=.85;legL.rotation.x*=.85;legR.rotation.x*=.85;}player.position.x=clamp(player.position.x,-91,91);player.position.z=clamp(player.position.z,-91,91);tool.rotation.x=THREE.MathUtils.damp(tool.rotation.x,0,10,dt);if(state.attackCd>0)state.attackCd-=dt;if(state.gatherCd>0)state.gatherCd-=dt;cameraTarget.lerp(new THREE.Vector3(player.position.x+cameraPan.x,0,player.position.z+cameraPan.z),1-Math.exp(-dt*2.5));const off=new THREE.Vector3(26,34,26);camera.position.lerp(cameraTarget.clone().add(off),1-Math.exp(-dt*3));camera.lookAt(cameraTarget.x,0,cameraTarget.z);}
 function updateEnemies(dt){
   for(const e of [...state.enemies]){
     let d;
@@ -260,6 +285,7 @@ function updateEnemies(dt){
     }
     const dx=player.position.x-e.group.position.x,dz=player.position.z-e.group.position.z;
     d=Math.hypot(dx,dz);
+    setEnemyAnimation(e,enemyAISystem?(e.ai?.state||'wander'):(d<=1.72?'attack':d<30?'chase':'wander'));
     if(d<=1.72){
       e.attack-=dt;
       if(e.attack<=0){
