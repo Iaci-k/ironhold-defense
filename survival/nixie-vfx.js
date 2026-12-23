@@ -10,26 +10,6 @@ async function fetchJson(path) {
   return response.json();
 }
 
-function makeEmberTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 64;
-  const ctx = canvas.getContext('2d');
-  const gradient = ctx.createRadialGradient(32, 32, 1, 32, 32, 31);
-  gradient.addColorStop(0, 'rgba(255,255,245,1)');
-  gradient.addColorStop(.16, 'rgba(255,224,150,.98)');
-  gradient.addColorStop(.42, 'rgba(255,139,54,.72)');
-  gradient.addColorStop(.72, 'rgba(244,69,28,.2)');
-  gradient.addColorStop(1, 'rgba(220,35,15,0)');
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 64, 64);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.generateMipmaps = true;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.magFilter = THREE.LinearFilter;
-  return texture;
-}
-
 /**
  * NixieFX Three.js runtime integration.
  * Uses the real exported "Digit Embers" particle definition from the
@@ -62,7 +42,8 @@ export async function createNixieVfx(scene, camera) {
     emitter.maxParticles = Math.min(emitter.maxParticles || 320, 320);
   }
 
-  const emberTexture = makeEmberTexture();
+  const emberTexture = await new THREE.TextureLoader().loadAsync(new URL('textures/glow.png', VFX_ROOT).toString());
+  emberTexture.colorSpace = THREE.SRGBColorSpace;
   const textureProvider = {
     getTexture() { return emberTexture; },
   };
