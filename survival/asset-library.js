@@ -5,6 +5,8 @@ const SOURCE_B = 'https://cdn.jsdelivr.net/gh/Touhid-HZ/shooter-asset-library@ma
 
 const ASSETS = {
   zombie: SOURCE_B + 'assets/buildings/k-graveyard-character-zombie.glb',
+  soldier: SOURCE_B + 'assets/characters/q-toonshooter-character-soldier.glb',
+  campfire: SOURCE_B + 'assets/props/k-survival-campfire-pit.glb',
   tent: SOURCE_B + 'assets/props/k-survival-tent.glb',
   barrel: SOURCE_B + 'assets/props/k-survival-barrel.glb',
   ambulance: SOURCE_B + 'assets/vehicles/k-car-ambulance.glb',
