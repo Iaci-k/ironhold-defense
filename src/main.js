@@ -81,6 +81,7 @@ function spawnParticle(position,color=0xffa64a,count=12,texture='spark_07.png'){
  const key=texture.includes('smoke')?'smoke':texture.includes('muzzle')?'muzzle':'spark';const tex=kenneyTex[key];
  for(let i=0;i<count;i++){const smoke=key==='smoke';const material=new THREE.SpriteMaterial({map:tex||null,color,transparent:true,opacity:smoke?.42:.92,depthWrite:false,blending:smoke?THREE.NormalBlending:THREE.AdditiveBlending,rotation:Math.random()*Math.PI*2});const sprite=new THREE.Sprite(material);sprite.position.copy(position);sprite.position.y+=.35;const s=(smoke?.45:.12)+Math.random()*(smoke?.55:.22);sprite.scale.set(s,s,1);scene.add(sprite);particles.push({sprite,v:new THREE.Vector3((Math.random()-.5)*(smoke?1.5:5),Math.random()*(smoke?1.5:4),(Math.random()-.5)*(smoke?1.5:5)),life:(smoke?.65:.28)+Math.random()*(smoke?.7:.35),max:smoke?1.35:.63,spin:(Math.random()-.5)*2,smoke})}
 }
+const textureLoader=new THREE.TextureLoader();
 const kenneyTex={};
 for(const [key,file] of Object.entries({smoke:'smoke_03.png',spark:'spark_07.png',muzzle:'muzzle_01.png'})){textureLoader.load('https://cdn.jsdelivr.net/gh/Calinou/kenney-particle-pack@ab7086639ee73be31abd87feb21bf1402d4e8144/addons/kenney_particle_pack/'+file,t=>{kenneyTex[key]=t;},undefined,()=>{});}
 let pixelFx=null,pixelFxGame={pixelEffects:[]};
