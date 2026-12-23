@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { loadVfxExportBundle, parseVfxExportManifest } from 'nixie-fx/export';
 import { ThreeVfxRenderer } from 'nixie-fx/three';
 
-const VFX_ROOT = 'https://raw.githubusercontent.com/azakhary/nixie-fx/main/examples/threejs/public/vfx/';
+const VFX_ROOT = 'https://raw.githubusercontent.com/azakhary/nixie-fx/339c1eca1e3c414c133934dfbddc09ec192952a8/examples/threejs/public/vfx/';
 
 async function fetchJson(path) {
   const response = await fetch(new URL(path, VFX_ROOT));
