@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createNixieVfx } from './nixie-vfx.js';
+import { createWorldNavigation } from './world-navigation.js';
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -63,10 +64,12 @@ const legL=mesh(new THREE.CapsuleGeometry(.16,.48,3,6),bootMat,player,-.19,.48,0
 const legR=mesh(new THREE.CapsuleGeometry(.16,.48,3,6),bootMat,player,.19,.48,0);
 const tool=mesh(new THREE.BoxGeometry(.09,.68,.1),mat(0x8d9b91,.4,.7),player,.57,1.08,.1);tool.rotation.z=-.28;
 const playerRing=mesh(new THREE.TorusGeometry(.7,.035,5,24),new THREE.MeshBasicMaterial({color:0xb6e477,transparent:true,opacity:.65}),player,0,.04,0);playerRing.rotation.x=Math.PI/2;
-let survivalAssets=null, enemyAISystem=null, audioDirector=null, visualPipeline=null;
+let survivalAssets=null, enemyAISystem=null, audioDirector=null, visualPipeline=null, navigation=null;
 let playerAvatar=null, playerAvatarMixer=null, playerActions={}, playerAnimName='';
 import('./ambient-audio.js').then(m=>{audioDirector=m.createAmbientAudio();}).catch(error=>console.warn('Audio module unavailable.',error));
-import('./enemy-ai.js').then(m=>m.createEnemyAISystem()).then(api=>{enemyAISystem=api;for(const enemy of state.enemies)enemyAISystem.attach(enemy);console.info('[Survival AI]',api.engine);}).catch(error=>console.warn('Enemy AI fallback active.',error));
+navigation=createWorldNavigation({min:-92,max:92,cell:2.5});
+function worldObstacles(){const list=[];for(const n of state.nodes)if(n.active)list.push({x:n.x,z:n.z,r:n.type==='wood'?1.05:n.type==='stone'?.82:.58});for(const b of state.buildings)list.push({x:b.x,z:b.z,r:b.type==='shelter'?1.65:b.type==='campfire'?1.05:1.35});return list;}
+import('./enemy-ai.js').then(m=>m.createEnemyAISystem()).then(api=>{enemyAISystem=api;api.setNavigation(navigation,worldObstacles);for(const enemy of state.enemies)enemyAISystem.attach(enemy);console.info('[Survival AI]',api.engine);}).catch(error=>console.warn('Enemy AI fallback active.',error));
 import('./asset-library.js').then(m=>m.createSurvivalAssetPack()).then(pack=>{
   survivalAssets=pack;
   const dressing=pack.populateWorld(worldDecor);
@@ -270,7 +273,7 @@ if(playerAvatarMixer){
   }
   playerAvatarMixer.update(dt);
 }
-if(moving){const speed=state.shelter?4.7:5.2;player.position.x+=ix*speed*dt;player.position.z+=iz*speed*dt;player.rotation.y=Math.atan2(ix,iz);const bob=Math.sin(state.time*12)*.055;torso.position.y=1.25+bob;chest.position.y=1.35+bob;armL.rotation.x=Math.sin(state.time*12)*.65;armR.rotation.x=-Math.sin(state.time*12)*.65;legL.rotation.x=-Math.sin(state.time*12)*.65;legR.rotation.x=Math.sin(state.time*12)*.65;}else{torso.position.y=1.25+Math.sin(state.time*2)*.015;chest.position.y=1.35+Math.sin(state.time*2)*.015;armL.rotation.x*=.85;armR.rotation.x*=.85;legL.rotation.x*=.85;legR.rotation.x*=.85;}player.position.x=clamp(player.position.x,-91,91);player.position.z=clamp(player.position.z,-91,91);tool.rotation.x=THREE.MathUtils.damp(tool.rotation.x,0,10,dt);if(state.attackCd>0)state.attackCd-=dt;if(state.gatherCd>0)state.gatherCd-=dt;cameraTarget.lerp(new THREE.Vector3(player.position.x+cameraPan.x,0,player.position.z+cameraPan.z),1-Math.exp(-dt*2.5));const off=new THREE.Vector3(26,34,26);camera.position.lerp(cameraTarget.clone().add(off),1-Math.exp(-dt*3));camera.lookAt(cameraTarget.x,0,cameraTarget.z);}
+if(moving){const speed=state.shelter?4.7:5.2;player.position.x+=ix*speed*dt;player.position.z+=iz*speed*dt;if(navigation)navigation.resolveCircle(player.position,.48,worldObstacles());player.rotation.y=Math.atan2(ix,iz);const bob=Math.sin(state.time*12)*.055;torso.position.y=1.25+bob;chest.position.y=1.35+bob;armL.rotation.x=Math.sin(state.time*12)*.65;armR.rotation.x=-Math.sin(state.time*12)*.65;legL.rotation.x=-Math.sin(state.time*12)*.65;legR.rotation.x=Math.sin(state.time*12)*.65;}else{torso.position.y=1.25+Math.sin(state.time*2)*.015;chest.position.y=1.35+Math.sin(state.time*2)*.015;armL.rotation.x*=.85;armR.rotation.x*=.85;legL.rotation.x*=.85;legR.rotation.x*=.85;}player.position.x=clamp(player.position.x,-91,91);player.position.z=clamp(player.position.z,-91,91);tool.rotation.x=THREE.MathUtils.damp(tool.rotation.x,0,10,dt);if(state.attackCd>0)state.attackCd-=dt;if(state.gatherCd>0)state.gatherCd-=dt;cameraTarget.lerp(new THREE.Vector3(player.position.x+cameraPan.x,0,player.position.z+cameraPan.z),1-Math.exp(-dt*2.5));const off=new THREE.Vector3(26,34,26);camera.position.lerp(cameraTarget.clone().add(off),1-Math.exp(-dt*3));camera.lookAt(cameraTarget.x,0,cameraTarget.z);}
 function updateEnemies(dt){
   for(const e of [...state.enemies]){
     let d;
@@ -287,6 +290,7 @@ function updateEnemies(dt){
         e.group.position.y=Math.sin(state.time*8+e.group.position.x)*.035;
       }
       if(e.mixer)e.mixer.update(dt);
+      if(navigation)navigation.resolveCircle(e.group.position,.52,worldObstacles());
     }
     const dx=player.position.x-e.group.position.x,dz=player.position.z-e.group.position.z;
     d=Math.hypot(dx,dz);
