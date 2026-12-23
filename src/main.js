@@ -6,7 +6,7 @@ const host = $('scene-host');
 const pixelCanvas = $('pixel-fx');
 const pixelCtx = pixelCanvas.getContext('2d');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x101a20);
+scene.background = new THREE.Color(0x233039);
 scene.fog = new THREE.FogExp2(0x101a20, 0.008);
 const camera = new THREE.OrthographicCamera(-24,24,15,-15,.1,180);
 const cameraTarget = new THREE.Vector3(0,0,0);
@@ -25,7 +25,7 @@ const sun = new THREE.DirectionalLight(0xffd9a4,2.1); sun.position.set(-22,35,18
 const rim = new THREE.DirectionalLight(0x50cce2,1.15); rim.position.set(20,18,-25); scene.add(rim);
 
 const mat=(color,roughness=.82,metalness=.08)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
-const mats={ground:mat(0x77745e),sand:mat(0xb5a078),dark:mat(0x25343a,.65,.45),steel:mat(0x586b70,.46,.65),steel2:mat(0x34464c,.58,.5),olive:mat(0x687456,.9,.12),enemy:mat(0x9b3e31,.58,.3),enemyDark:mat(0x4c2825,.65,.4),gold:mat(0xd99a38,.4,.55),cyan:new THREE.MeshStandardMaterial({color:0x4edce9,emissive:0x1b9eaf,emissiveIntensity:1.5,roughness:.3}),red:new THREE.MeshStandardMaterial({color:0xff554d,emissive:0xb51e1e,emissiveIntensity:1.3}),green:new THREE.MeshStandardMaterial({color:0x7bdb9b,emissive:0x1c693a,emissiveIntensity:.6})};
+const mats={ground:mat(0x85836a),sand:mat(0xb5a078),dark:mat(0x25343a,.65,.45),steel:mat(0x586b70,.46,.65),steel2:mat(0x34464c,.58,.5),olive:mat(0x687456,.9,.12),enemy:mat(0x9b3e31,.58,.3),enemyDark:mat(0x4c2825,.65,.4),gold:mat(0xd99a38,.4,.55),cyan:new THREE.MeshStandardMaterial({color:0x4edce9,emissive:0x1b9eaf,emissiveIntensity:1.5,roughness:.3}),red:new THREE.MeshStandardMaterial({color:0xff554d,emissive:0xb51e1e,emissiveIntensity:1.3}),green:new THREE.MeshStandardMaterial({color:0x7bdb9b,emissive:0x1c693a,emissiveIntensity:.6})};
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(58,48),mats.ground);ground.rotation.x=-Math.PI/2;ground.position.y=-.18;scene.add(ground);
 const grid=new THREE.GridHelper(52,26,0x9caa8a,0x8d967c);grid.position.y=-.12;grid.material.transparent=true;grid.material.opacity=.075;scene.add(grid);
 const arena=new THREE.Group();scene.add(arena);
@@ -54,6 +54,28 @@ function makeVehicle(x,z,scale=1){const g=new THREE.Group();arena.add(g);box(g,2
 makeVehicle(-14,14,1.15);makeVehicle(14,-13,.8);
 // Scene dressing uses native Three.js meshes only. Flat PNG cut-outs were removed
 // because their camera-facing planes looked like floating cardboard in this 3D scene.
+// Battlefield dressing: deterministic, lightweight terrain details.
+let terrainSeed=731;
+function terrainRand(){terrainSeed=(terrainSeed*16807)%2147483647;return (terrainSeed-1)/2147483646}
+const terrainDetails=new THREE.Group();scene.add(terrainDetails);
+const dirtPatch=mat(0x625d49), grassMat=mat(0x78835a), gravelMat=mat(0x8c8069);
+const patchGeo=new THREE.CircleGeometry(1,9);
+const pebbleGeo=new THREE.DodecahedronGeometry(1,0);
+for(let i=0;i<65;i++){
+ const x=(terrainRand()-.5)*49,z=(terrainRand()-.5)*39;
+ if(Math.abs(x)<4||Math.abs(z)<3||Math.hypot(x,z)<7)continue;
+ const patch=new THREE.Mesh(patchGeo,dirtPatch);patch.rotation.x=-Math.PI/2;patch.rotation.z=terrainRand()*6.28;patch.position.set(x,-.16,z);patch.scale.set(1+terrainRand()*1.8,.5+terrainRand()*1.2,1);terrainDetails.add(patch);
+ for(let j=0;j<3;j++){const stone=new THREE.Mesh(pebbleGeo,gravelMat);const k=.12+terrainRand()*.25;stone.position.set(x+(terrainRand()-.5)*2,-.02,z+(terrainRand()-.5)*2);stone.scale.set(k,k*.6,k*.8);terrainDetails.add(stone)}
+}
+const grassGeo=new THREE.ConeGeometry(.12,.65,3);
+for(let i=0;i<45;i++){const x=(terrainRand()-.5)*48,z=(terrainRand()-.5)*37;if(Math.abs(x)<4||Math.abs(z)<3||Math.hypot(x,z)<8)continue;
+ for(let j=0;j<4;j++){const blade=new THREE.Mesh(grassGeo,grassMat);blade.position.set(x+(terrainRand()-.5)*.6,.13,z+(terrainRand()-.5)*.6);blade.rotation.z=(terrainRand()-.5)*.5;terrainDetails.add(blade)}
+}
+// Road markings and small runway beacons.
+const markGeo=new THREE.BoxGeometry(.13,.018,1.15);
+for(let z=-19;z<=19;z+=2.6){if(Math.abs(z)<6)continue;const m=new THREE.Mesh(markGeo,mats.sand);m.position.set(0,-.055,z);terrainDetails.add(m)}
+const beaconGeo=new THREE.CylinderGeometry(.12,.2,.28,6);
+for(const x of [-3.3,3.3])for(let z=-18;z<=18;z+=4.5){if(Math.abs(z)<5)continue;const base=new THREE.Mesh(beaconGeo,mats.steel2);base.position.set(x,.05,z);terrainDetails.add(base);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.1,6,4),mats.cyan);lamp.position.set(x,.23,z);terrainDetails.add(lamp)}
 // Tactical objects.
 const structures=[];const enemies=[];const bullets=[];const particles=[];const units=[];
 const raycaster=new THREE.Raycaster();const pointer=new THREE.Vector2();
